@@ -21,6 +21,20 @@ export function useGeolocation() {
       return
     }
 
+    // Fase 1: posição cacheada pelo browser (retorna instantaneamente se disponível)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        setState({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          error: null,
+          loading: false,
+        }),
+      () => {}, // silencia erro — fase 2 vai tentar com mais tempo
+      { maximumAge: Infinity, timeout: 100 },
+    )
+
+    // Fase 2: posição precisa contínua (substitui quando chegar)
     const id = navigator.geolocation.watchPosition(
       ({ coords }) =>
         setState({
@@ -30,7 +44,7 @@ export function useGeolocation() {
           loading: false,
         }),
       (err) => setState((s) => ({ ...s, error: err.message, loading: false })),
-      { enableHighAccuracy: true }
+      { enableHighAccuracy: true },
     )
 
     return () => navigator.geolocation.clearWatch(id)
