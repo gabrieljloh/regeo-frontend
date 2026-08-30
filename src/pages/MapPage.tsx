@@ -7,6 +7,16 @@ import { api } from '../services/api'
 import { db } from '../db/db'
 import type { WaterRecord } from '../types'
 
+const TYPE_LABELS: Record<string, string> = {
+  gate: 'Gaveta', butterfly: 'Borboleta', ball: 'Esfera', check: 'Retenção', other: 'Outro',
+}
+const MATERIAL_LABELS: Record<string, string> = {
+  ferro_fundido: 'Ferro Fundido', pvc: 'PVC', amianto: 'Amianto', pead: 'PEAD', other: 'Outro',
+}
+const TYPE_COLOR: Record<string, string> = {
+  gate: '#1565c0', butterfly: '#6a1b9a', ball: '#00695c', check: '#2e7d32', other: '#4e342e',
+}
+
 const RECORDS_CACHE_KEY = 'regeo_synced_records'
 
 function loadCachedRecords(): WaterRecord[] {
@@ -29,6 +39,7 @@ export function MapPage() {
   const [pendingRecords, setPendingRecords] = useState<WaterRecord[]>([])
   const [radiusKm, setRadiusKm] = useState(5)
   const [debouncedRadiusKm, setDebouncedRadiusKm] = useState(5)
+  const [selectedRecord, setSelectedRecord] = useState<WaterRecord | null>(null)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -89,9 +100,8 @@ export function MapPage() {
       : undefined
 
   const handleRecordClick = useCallback((r: WaterRecord) => {
-    if (r.id.startsWith('local-')) return
-    navigate(`/records/${r.id}`)
-  }, [navigate])
+    setSelectedRecord(r)
+  }, [])
 
   function handleMapClick(lngLat: { lng: number; lat: number }) {
     navigate(`/add?lat=${lngLat.lat.toFixed(7)}&lng=${lngLat.lng.toFixed(7)}`)
@@ -156,6 +166,152 @@ export function MapPage() {
           </div>
         </div>
       )}
+
+      {selectedRecord && (() => {
+        const accentColor = TYPE_COLOR[selectedRecord.type] ?? '#1565c0'
+        const typeLabel = TYPE_LABELS[selectedRecord.type] ?? selectedRecord.type
+        const materialLabel = MATERIAL_LABELS[selectedRecord.material] ?? selectedRecord.material
+        const isPending = selectedRecord.status === 'pending' || selectedRecord.status === 'error'
+        const isSynced = !selectedRecord.id.startsWith('local-')
+        return (
+          <>
+            <div
+              onClick={() => setSelectedRecord(null)}
+              style={{ position: 'absolute', inset: 0, zIndex: 19 }}
+            />
+            <div style={{
+              position: 'absolute',
+              bottom: 80,
+              left: 12,
+              right: 12,
+              zIndex: 20,
+              background: '#fff',
+              borderRadius: 20,
+              boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+              overflow: 'hidden',
+            }}>
+              {/* Faixa de cor por tipo */}
+              <div style={{ height: 4, background: accentColor }} />
+
+              <div style={{ padding: '0.625rem 0.75rem 0.75rem' }}>
+                {/* Cabeçalho */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.375rem' }}>
+                  <div style={{ flex: 1, minWidth: 0, paddingRight: '0.5rem' }}>
+                    <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {selectedRecord.address || `Válvula ${typeLabel}`}
+                    </p>
+                    <p style={{ fontSize: '0.72rem', color: accentColor, fontWeight: 600, marginTop: 1 }}>
+                      Válvula {typeLabel}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setSelectedRecord(null)}
+                    style={{
+                      background: '#f5f5f5',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: 24,
+                      height: 24,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: '#757575',
+                      fontSize: '0.7rem',
+                      flexShrink: 0,
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Info técnica */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  marginBottom: isPending ? '0.25rem' : '0.5rem',
+                  fontSize: '0.75rem',
+                  color: '#616161',
+                }}>
+                  <span>⌀ {selectedRecord.diameterMm} mm</span>
+                  <span style={{ color: '#bdbdbd' }}>·</span>
+                  <span>{materialLabel}</span>
+                </div>
+
+                {isPending && (
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    background: '#fff8e1',
+                    color: '#e65100',
+                    fontSize: '0.68rem',
+                    fontWeight: 600,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                    marginBottom: '0.5rem',
+                  }}>
+                    ⏳ Pendente de sincronização
+                  </div>
+                )}
+
+                {/* Divisor */}
+                <div style={{ height: 1, background: '#f0f0f0', marginBottom: '0.5rem' }} />
+
+                {/* Botões de ação */}
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  {isSynced && (
+                    <button
+                      onClick={() => { setSelectedRecord(null); navigate(`/records/${selectedRecord.id}`) }}
+                      style={{
+                        flex: 1,
+                        background: accentColor,
+                        color: '#fff',
+                        borderRadius: 10,
+                        padding: '0.5rem 0.25rem',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      📋 Ver detalhes
+                    </button>
+                  )}
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${selectedRecord.latitude},${selectedRecord.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setSelectedRecord(null)}
+                    style={{
+                      flex: 1,
+                      background: '#f1f8e9',
+                      color: '#33691e',
+                      borderRadius: 10,
+                      padding: '0.5rem 0.25rem',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      textAlign: 'center',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    🗺️ Como chegar
+                  </a>
+                </div>
+              </div>
+            </div>
+          </>
+        )
+      })()}
 
       <MapView
         records={allRecords}
