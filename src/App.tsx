@@ -1,9 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { BottomNav } from './components/navigation/BottomNav'
 import { MapPage } from './pages/MapPage'
 import { AddRecordPage } from './pages/AddRecordPage'
 import { RecordListPage } from './pages/RecordListPage'
 import { RecordDetailPage } from './pages/RecordDetailPage'
+import { EditRecordPage } from './pages/EditRecordPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ReportsPage } from './pages/ReportsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
@@ -43,19 +44,37 @@ function RedirectIfAuth({ children }: { children: React.ReactNode }) {
 
 function AppLayout() {
   useSync()
+  const location = useLocation()
+  const isMapRoute = location.pathname === '/'
+
   return (
     <div className={styles.layout}>
       <main className={styles.main}>
-        <Routes>
-          <Route path="/" element={<MapPage />} />
-          <Route path="/add" element={<AddRecordPage />} />
-          <Route path="/list" element={<RecordListPage />} />
-          <Route path="/records/:id" element={<RecordDetailPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/admin/users" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        {/* MapPage fica sempre montado; estado e mapa persistem entre navegações */}
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          visibility: isMapRoute ? 'visible' : 'hidden',
+          pointerEvents: isMapRoute ? 'auto' : 'none',
+        }}>
+          <MapPage />
+        </div>
+
+        {/* Outras rotas renderizam sobre o mapa com fundo opaco */}
+        {!isMapRoute && (
+          <div style={{ position: 'absolute', inset: 0, background: '#fff', overflowY: 'auto' }}>
+            <Routes>
+              <Route path="/add" element={<AddRecordPage />} />
+              <Route path="/list" element={<RecordListPage />} />
+              <Route path="/records/:id" element={<RecordDetailPage />} />
+              <Route path="/records/:id/edit" element={<EditRecordPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/admin/users" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        )}
       </main>
       <BottomNav />
     </div>

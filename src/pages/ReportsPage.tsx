@@ -106,9 +106,9 @@ export function ReportsPage() {
   )
 
   function exportCSV() {
-    const header = ['id', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
+    const header = ['id', 'endereço', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
     const rows = filtered.map((r) =>
-      [r.id, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].join(','),
+      [r.id, `"${r.address ?? ''}"`, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].join(','),
     )
     const csv = [header, ...rows].join('\n')
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
@@ -191,7 +191,7 @@ export function ReportsPage() {
             <option value="other">Outro</option>
           </select>
           <select
-            aria-label="Filtrar por material"
+            aria-label="Filtrar por material da rede"
             value={filterMaterial}
             onChange={(e) => setFilterMaterial(e.target.value as PipeMaterial | '')}
             style={{ flex: 1, minWidth: 120, fontSize: '0.85rem', borderRadius: 8 }}
@@ -246,11 +246,16 @@ export function ReportsPage() {
                   }}
                 >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                  <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>
-                    Válvula {TYPE_LABELS[r.type] ?? r.type}
+                  <span style={{ fontWeight: 600, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
                   </span>
+                  {r.address && (
+                    <span style={{ fontSize: '0.78rem', color: '#757575' }}>
+                      Válvula {TYPE_LABELS[r.type] ?? r.type}
+                    </span>
+                  )}
                   <span style={{ fontSize: '0.8rem', color: '#616161' }}>
-                    ⌀ {r.diameterMm} mm · {MATERIAL_LABELS[r.material] ?? r.material}
+                    Diâmetro da rede: {r.diameterMm} mm · {MATERIAL_LABELS[r.material] ?? r.material}
                   </span>
                   <span style={{ fontSize: '0.75rem', color: '#9e9e9e' }}>
                     {new Date(r.createdAt).toLocaleDateString('pt-BR')} · {r.authorName || '—'}

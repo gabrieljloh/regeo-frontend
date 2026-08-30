@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MiniMap } from '../components/map/MiniMap'
 import { api } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
 import type { WaterRecord } from '../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -47,7 +48,10 @@ export function RecordDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [record, setRecord] = useState<WaterRecord | null>(null)
   const [error, setError] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const navigate = useNavigate()
+  const { session, role } = useAuth()
 
   useEffect(() => {
     if (!id) return
@@ -68,6 +72,20 @@ export function RecordDetailPage() {
   )
 
   const accentColor = TYPE_COLOR[record.type] ?? '#1976d2'
+  const canModify = role === 'admin' || session?.user?.id === record.authorId
+
+  async function handleDelete() {
+    if (!id) return
+    setDeleting(true)
+    try {
+      await api.deleteRecord(id)
+      navigate('/', { replace: true })
+    } catch {
+      setDeleting(false)
+      setConfirmDelete(false)
+      alert('Erro ao excluir o registro. Tente novamente.')
+    }
+  }
 
   return (
     <div style={{ paddingBottom: '5rem' }}>
@@ -92,11 +110,96 @@ export function RecordDetailPage() {
           ← Voltar
         </button>
         <h2 style={{ color: '#fff', fontSize: '1.25rem' }}>
-          Válvula {TYPE_LABELS[record.type] ?? record.type}
+          {record.address || `Válvula ${TYPE_LABELS[record.type] ?? record.type}`}
         </h2>
+        {record.address && (
+          <p style={{ opacity: 0.8, fontSize: '0.8rem', marginTop: 2 }}>
+            Válvula {TYPE_LABELS[record.type] ?? record.type}
+          </p>
+        )}
         <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
           Cadastrado em {new Date(record.createdAt).toLocaleDateString('pt-BR')} por {record.authorName || '—'}
         </p>
+
+        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => navigate('/', { state: { focusLat: record.latitude, focusLng: record.longitude } })}
+            style={{
+              background: 'rgba(255,255,255,0.2)',
+              color: '#fff',
+              padding: '0.375rem 0.875rem',
+              borderRadius: 8,
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            📍 Ver no mapa
+          </button>
+
+          {canModify && !confirmDelete && (
+            <>
+              <button
+                onClick={() => navigate(`/records/${id}/edit`)}
+                style={{
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#fff',
+                  padding: '0.375rem 0.875rem',
+                  borderRadius: 8,
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                }}
+              >
+                ✏️ Editar
+              </button>
+              <button
+                onClick={() => setConfirmDelete(true)}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  color: '#fff',
+                  padding: '0.375rem 0.875rem',
+                  borderRadius: 8,
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  border: '1px solid rgba(255,255,255,0.4)',
+                }}
+              >
+                🗑️ Excluir
+              </button>
+            </>
+          )}
+
+          {canModify && confirmDelete && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>Tem certeza?</span>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                style={{
+                  background: '#d32f2f',
+                  color: '#fff',
+                  padding: '0.375rem 0.75rem',
+                  borderRadius: 8,
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                }}
+              >
+                {deleting ? 'Excluindo…' : 'Confirmar'}
+              </button>
+              <button
+                onClick={() => setConfirmDelete(false)}
+                style={{
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#fff',
+                  padding: '0.375rem 0.75rem',
+                  borderRadius: 8,
+                  fontSize: '0.82rem',
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -138,9 +241,12 @@ export function RecordDetailPage() {
           <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, paddingTop: '0.875rem' }}>
             Dados técnicos
           </p>
+          {record.address && (
+            <InfoRow label="Endereço" value={record.address} />
+          )}
           <InfoRow label="Tipo" value={TYPE_LABELS[record.type] ?? record.type} />
-          <InfoRow label="Diâmetro" value={`${record.diameterMm} mm`} />
-          <InfoRow label="Material" value={MATERIAL_LABELS[record.material] ?? record.material} />
+          <InfoRow label="Diâmetro da rede" value={`${record.diameterMm} mm`} />
+          <InfoRow label="Material da rede" value={MATERIAL_LABELS[record.material] ?? record.material} />
           {record.observations && (
             <div style={{ padding: '0.75rem 0' }}>
               <span style={{ fontSize: '0.85rem', color: '#757575', fontWeight: 500 }}>Observações</span>
@@ -155,20 +261,34 @@ export function RecordDetailPage() {
             <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, paddingTop: '0.875rem' }}>
               Histórico
             </p>
-            {record.editHistory.map((entry, i) => (
-              <div key={i} style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0.75rem 0',
-                borderBottom: i < record.editHistory.length - 1 ? '1px solid #f0f0f0' : 'none',
-              }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{entry.authorName || 'Técnico'}</span>
-                <span style={{ fontSize: '0.78rem', color: '#9e9e9e' }}>
-                  {new Date(entry.editedAt).toLocaleString('pt-BR')}
-                </span>
-              </div>
-            ))}
+            {record.editHistory.map((entry, i) => {
+              const ACTION_LABELS: Record<string, { label: string; color: string }> = {
+                created:       { label: 'Criado',           color: '#2e7d32' },
+                updated:       { label: 'Editado',          color: '#1565c0' },
+                photo_added:   { label: 'Foto adicionada',  color: '#6a1b9a' },
+                photo_removed: { label: 'Foto removida',    color: '#c62828' },
+              }
+              const { label, color } = ACTION_LABELS[entry.action] ?? { label: 'Alterado', color: '#616161' }
+              return (
+                <div key={i} style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  padding: '0.75rem 0',
+                  borderBottom: i < record.editHistory.length - 1 ? '1px solid #f0f0f0' : 'none',
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                      {label}
+                    </span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{entry.authorName || 'Técnico'}</span>
+                  </div>
+                  <span style={{ fontSize: '0.78rem', color: '#9e9e9e', marginTop: 2 }}>
+                    {new Date(entry.editedAt).toLocaleString('pt-BR')}
+                  </span>
+                </div>
+              )
+            })}
           </div>
         )}
       </div>

@@ -12,6 +12,7 @@ export async function syncPendingRecords() {
     diameterMm: record.diameterMm,
     material: record.material,
     observations: record.observations,
+    address: record.address,
     localId: String(record.localId),
   }))
 

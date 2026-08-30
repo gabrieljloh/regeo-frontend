@@ -179,15 +179,20 @@ export function RecordListPage() {
 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121' }}>
-                      Válvula {TYPE_LABELS[r.type] ?? r.type}
+                    <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
                     </span>
                     <SyncStatusBadge status={r.status} />
                   </div>
+                  {r.address && (
+                    <span style={{ fontSize: '0.78rem', color: '#757575' }}>
+                      Válvula {TYPE_LABELS[r.type] ?? r.type}
+                    </span>
+                  )}
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                     <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#424242' }}>
-                      ⌀ {r.diameterMm} mm
+                      Diâmetro da rede: {r.diameterMm} mm
                     </span>
                     <MaterialTag material={r.material} />
                   </div>
@@ -296,8 +301,8 @@ export function RecordListPage() {
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121' }}>
-                        Válvula {TYPE_LABELS[r.type] ?? r.type}
+                      <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
                       </span>
                       {r.distance_meters != null && (
                         <span style={{
@@ -314,9 +319,15 @@ export function RecordListPage() {
                       )}
                     </div>
 
+                    {r.address && (
+                      <span style={{ fontSize: '0.78rem', color: '#757575' }}>
+                        Válvula {TYPE_LABELS[r.type] ?? r.type}
+                      </span>
+                    )}
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                       <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#424242' }}>
-                        ⌀ {r.diameterMm} mm
+                        Diâmetro da rede: {r.diameterMm} mm
                       </span>
                       <MaterialTag material={r.material} />
                     </div>

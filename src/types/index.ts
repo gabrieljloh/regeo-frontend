@@ -4,10 +4,13 @@ export type UserRole = 'admin' | 'technician'
 export type ValveType = 'gate' | 'butterfly' | 'ball' | 'check' | 'other'
 export type PipeMaterial = 'pvc' | 'ferro_fundido' | 'amianto' | 'pead' | 'other'
 
+export type HistoryAction = 'created' | 'updated' | 'photo_added' | 'photo_removed'
+
 export interface EditEntry {
   authorId: string
   authorName: string
   editedAt: string
+  action: HistoryAction
 }
 
 export interface WaterRecord {
@@ -19,6 +22,7 @@ export interface WaterRecord {
   diameterMm: number
   material: PipeMaterial
   observations?: string
+  address?: string
   status: RecordStatus
   createdAt: string
   updatedAt: string

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { RecordForm } from '../components/record/RecordForm'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../db/db'
 import { api } from '../services/api'
+import { reverseGeocode } from '../services/geocoding'
 import type { PendingRecord } from '../types'
 import { supabase } from '../services/supabase'
 import { syncPendingRecords } from '../services/sync'
@@ -18,11 +19,27 @@ export function AddRecordPage() {
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [address, setAddress] = useState('')
+  const [addressLoading, setAddressLoading] = useState(false)
+  const geocodedRef = useRef(false)
 
   const paramLat = searchParams.get('lat')
   const paramLng = searchParams.get('lng')
   const adminLat = paramLat ? parseFloat(paramLat) : null
   const adminLng = paramLng ? parseFloat(paramLng) : null
+
+  const coordLat = role === 'admin' ? adminLat : latitude
+  const coordLng = role === 'admin' ? adminLng : longitude
+
+  useEffect(() => {
+    if (coordLat == null || coordLng == null || geocodedRef.current) return
+    geocodedRef.current = true
+    setAddressLoading(true)
+    reverseGeocode(coordLat, coordLng)
+      .then(setAddress)
+      .catch(() => {})
+      .finally(() => setAddressLoading(false))
+  }, [coordLat, coordLng])
 
   async function handleSubmitAdmin(data: FormData) {
     if (adminLat == null || adminLng == null) return
@@ -36,6 +53,7 @@ export function AddRecordPage() {
         diameterMm: data.diameterMm,
         material: data.material,
         observations: data.observations,
+        address: data.address,
       })
       navigate('/')
     } catch {
@@ -95,30 +113,41 @@ export function AddRecordPage() {
     }
 
     return (
-      <div style={{ padding: '1rem' }}>
-        <h1>Novo Registro</h1>
-        <div style={{
-          background: '#e3f2fd',
-          borderRadius: 8,
-          padding: '0.625rem 0.875rem',
-          marginBottom: '1rem',
-          fontSize: '0.8rem',
-          color: '#1565c0',
-          fontWeight: 500,
-        }}>
-          Local: {adminLat.toFixed(6)}, {adminLng.toFixed(6)}
-        </div>
-        {submitError && (
-          <p role="alert" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
-            {submitError}
+      <div style={{ paddingBottom: '5rem' }}>
+        <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
+          <button
+            onClick={() => navigate('/')}
+            style={{
+              background: 'rgba(255,255,255,0.2)',
+              color: '#fff',
+              padding: '0.375rem 0.75rem',
+              borderRadius: 8,
+              fontSize: '0.85rem',
+              marginBottom: '0.75rem',
+            }}
+          >
+            ← Voltar ao mapa
+          </button>
+          <h2 style={{ color: '#fff', fontSize: '1.2rem' }}>Novo Registro</h2>
+          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 2 }}>
+            Local: {adminLat.toFixed(6)}, {adminLng.toFixed(6)}
           </p>
-        )}
-        <RecordForm
-          latitude={adminLat}
-          longitude={adminLng}
-          onSubmit={handleSubmitAdmin}
-          disabled={submitting}
-        />
+        </div>
+        <div style={{ padding: '1rem' }}>
+          {submitError && (
+            <p role="alert" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
+              {submitError}
+            </p>
+          )}
+          <RecordForm
+            latitude={adminLat}
+            longitude={adminLng}
+            initialAddress={address}
+            addressLoading={addressLoading}
+            onSubmit={handleSubmitAdmin}
+            disabled={submitting}
+          />
+        </div>
       </div>
     )
   }
@@ -130,24 +159,43 @@ export function AddRecordPage() {
     : null
 
   return (
-    <div style={{ padding: '1rem' }}>
-      <h1>Novo Registro</h1>
-      {gpsStatusMsg && (
-        <p aria-live="polite" style={{ color: loading ? '#555' : '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
-          {gpsStatusMsg}
-        </p>
-      )}
-      {submitError && (
-        <p role="alert" aria-live="polite" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
-          {submitError}
-        </p>
-      )}
-      <RecordForm
-        latitude={latitude ?? 0}
-        longitude={longitude ?? 0}
-        onSubmit={handleSubmitTechnician}
-        disabled={submitting}
-      />
+    <div style={{ paddingBottom: '5rem' }}>
+      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
+        <button
+          onClick={() => navigate('/')}
+          style={{
+            background: 'rgba(255,255,255,0.2)',
+            color: '#fff',
+            padding: '0.375rem 0.75rem',
+            borderRadius: 8,
+            fontSize: '0.85rem',
+            marginBottom: '0.75rem',
+          }}
+        >
+          ← Voltar ao mapa
+        </button>
+        <h2 style={{ color: '#fff', fontSize: '1.2rem' }}>Novo Registro</h2>
+        {gpsStatusMsg && (
+          <p aria-live="polite" style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
+            {gpsStatusMsg}
+          </p>
+        )}
+      </div>
+      <div style={{ padding: '1rem' }}>
+        {submitError && (
+          <p role="alert" aria-live="polite" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
+            {submitError}
+          </p>
+        )}
+        <RecordForm
+          latitude={latitude ?? 0}
+          longitude={longitude ?? 0}
+          initialAddress={address}
+          addressLoading={addressLoading}
+          onSubmit={handleSubmitTechnician}
+          disabled={submitting}
+        />
+      </div>
     </div>
   )
 }

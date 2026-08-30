@@ -14,6 +14,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 
@@ -25,7 +26,16 @@ function parseWKT(wkt: string): { latitude: number; longitude: number } {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toNearbyRecord(raw: any): WaterRecord {
-  const { latitude, longitude } = parseWKT(raw.location_wkt ?? raw.location ?? '')
+  let latitude = 0
+  let longitude = 0
+  if (raw.location_wkt || typeof raw.location === 'string') {
+    const parsed = parseWKT(raw.location_wkt ?? raw.location)
+    latitude = parsed.latitude
+    longitude = parsed.longitude
+  } else if (Array.isArray(raw.location?.coordinates)) {
+    longitude = raw.location.coordinates[0]
+    latitude = raw.location.coordinates[1]
+  }
   return {
     id: raw.id,
     latitude,
@@ -34,6 +44,7 @@ function toNearbyRecord(raw: any): WaterRecord {
     diameterMm: parseFloat(raw.diameter_mm),
     material: raw.material,
     observations: raw.observations ?? '',
+    address: raw.address ?? '',
     status: 'synced',
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
@@ -56,6 +67,7 @@ function toDetailRecord(raw: any): WaterRecord {
     diameterMm: raw.diameterMm ?? raw.diameter_mm,
     material: raw.material,
     observations: raw.observations ?? '',
+    address: raw.address ?? '',
     status: 'synced',
     createdAt: raw.createdAt ?? raw.created_at,
     updatedAt: raw.updatedAt ?? raw.updated_at,
@@ -66,6 +78,7 @@ function toDetailRecord(raw: any): WaterRecord {
       authorId: h.authorId ?? h.author_id,
       authorName: h.author?.name ?? '',
       editedAt: h.createdAt ?? h.created_at,
+      action: h.action ?? 'updated',
     })),
   }
 }
@@ -89,11 +102,24 @@ export const api = {
     diameterMm: number
     material: string
     observations?: string
+    address?: string
   }) =>
     apiFetch<{ id: string; createdAt: string }>(
       '/records',
       { method: 'POST', body: JSON.stringify(body) },
     ),
+
+  updateRecord: (id: string, body: {
+    type?: string
+    diameterMm?: number
+    material?: string
+    observations?: string
+    address?: string
+  }) =>
+    apiFetch<any>(`/records/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  deleteRecord: (id: string) =>
+    apiFetch<void>(`/records/${id}`, { method: 'DELETE' }),
 
   syncBatch: (body: { records: object[] }) =>
     apiFetch<{ created: string[]; skipped: string[]; failed: { localId: string; reason: string }[] }>(
