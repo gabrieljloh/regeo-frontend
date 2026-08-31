@@ -245,7 +245,7 @@ export function RecordDetailPage() {
             <InfoRow label="Endereço" value={record.address} />
           )}
           <InfoRow label="Tipo" value={TYPE_LABELS[record.type] ?? record.type} />
-          <InfoRow label="Diâmetro da rede" value={`${record.diameterMm} mm`} />
+          <InfoRow label="Diâmetro da rede" value={`${parseFloat(String(record.diameterMm))} mm`} />
           <InfoRow label="Material da rede" value={MATERIAL_LABELS[record.material] ?? record.material} />
           {record.observations && (
             <div style={{ padding: '0.75rem 0' }}>

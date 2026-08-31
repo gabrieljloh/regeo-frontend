@@ -81,6 +81,7 @@ function MaterialTag({ material }: { material: string }) {
       fontWeight: 600,
       padding: '2px 8px',
       borderRadius: 999,
+      whiteSpace: 'nowrap',
     }}>
       {MATERIAL_LABELS[material] ?? material}
     </span>
