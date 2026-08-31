@@ -15,8 +15,32 @@ import styles from './App.module.css'
 
 function LoadingScreen() {
   return (
-    <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
-      Carregando…
+    <div role="status" aria-live="polite" style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: '100vh',
+      background: '#f0f4f8',
+      gap: '0.875rem',
+    }}>
+      <div style={{
+        width: 56,
+        height: 56,
+        background: '#1565c0',
+        borderRadius: 16,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '1.75rem',
+        boxShadow: '0 4px 16px rgba(21,101,192,0.3)',
+      }}>
+        💧
+      </div>
+      <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1565c0', letterSpacing: -0.5 }}>
+        ReGeo
+      </span>
+      <span style={{ fontSize: '0.8rem', color: '#78909c' }}>Carregando…</span>
     </div>
   )
 }
