@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import type { ValveType, PipeMaterial, PendingRecord } from '../../types'
+import type { ValveType, PipeMaterial, AccessCondition, OpeningStatus, PendingRecord } from '../../types'
 import { PhotoCapture } from './PhotoCapture'
 
 type FormData = Omit<PendingRecord, 'localId' | 'status' | 'authorId' | 'authorName' | 'editHistory'>
@@ -13,6 +13,9 @@ interface RecordFormProps {
   initialDiameterMm?: number
   initialMaterial?: PipeMaterial
   initialObservations?: string
+  initialAccessCondition?: AccessCondition
+  initialOpeningStatus?: OpeningStatus
+  initialTurnsOpen?: number
   submitLabel?: string
   onSubmit: (data: FormData) => void
   disabled?: boolean
@@ -27,16 +30,22 @@ export function RecordForm({
   initialDiameterMm = 50,
   initialMaterial = 'ferro_fundido',
   initialObservations = '',
+  initialAccessCondition,
+  initialOpeningStatus,
+  initialTurnsOpen,
   submitLabel = 'Salvar registro',
   onSubmit,
   disabled = false,
 }: RecordFormProps) {
   const [address, setAddress] = useState(initialAddress ?? '')
-  const [type, setType] = useState<ValveType>(initialType)
-  const [diameterMm, setDiameterMm] = useState(initialDiameterMm)
+  const [type, setType] = useState<ValveType>(initialType ?? 'gate')
+  const [diameterMm, setDiameterMm] = useState(initialDiameterMm ?? 50)
   const [diameterError, setDiameterError] = useState('')
-  const [material, setMaterial] = useState<PipeMaterial>(initialMaterial)
-  const [observations, setObservations] = useState(initialObservations)
+  const [material, setMaterial] = useState<PipeMaterial>(initialMaterial ?? 'ferro_fundido')
+  const [observations, setObservations] = useState(initialObservations ?? '')
+  const [accessCondition, setAccessCondition] = useState<AccessCondition | ''>(initialAccessCondition ?? '')
+  const [openingStatus, setOpeningStatus] = useState<OpeningStatus | ''>(initialOpeningStatus ?? '')
+  const [turnsOpen, setTurnsOpen] = useState<number | ''>(initialTurnsOpen ?? '')
   const [photoBlobs, setPhotoBlobs] = useState<Blob[]>([])
 
   useEffect(() => {
@@ -58,9 +67,12 @@ export function RecordForm({
       longitude,
       address,
       type,
-      diameterMm,
+      diameterMm: Number(diameterMm),
       material,
       observations,
+      accessCondition: accessCondition || undefined,
+      openingStatus: openingStatus || undefined,
+      turnsOpen: openingStatus === 'partially_open' && turnsOpen !== '' ? Number(turnsOpen) : undefined,
       photoBlobs,
       photos: [],
       createdAt: new Date().toISOString(),
@@ -137,6 +149,46 @@ export function RecordForm({
           <option value="other">Outro</option>
         </select>
       </label>
+
+      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        Condição de acesso
+        <select value={accessCondition} onChange={(e) => setAccessCondition(e.target.value as AccessCondition | '')}>
+          <option value="">— Não informado —</option>
+          <option value="accessible">Acessível</option>
+          <option value="obstructed">Obstruído / Tapado</option>
+        </select>
+      </label>
+
+      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        Posição da válvula
+        <select
+          value={openingStatus}
+          onChange={(e) => {
+            setOpeningStatus(e.target.value as OpeningStatus | '')
+            if (e.target.value !== 'partially_open') setTurnsOpen('')
+          }}
+        >
+          <option value="">— Não informado —</option>
+          <option value="fully_open">Totalmente aberta</option>
+          <option value="fully_closed">Totalmente fechada</option>
+          <option value="partially_open">Parcialmente aberta</option>
+        </select>
+      </label>
+
+      {openingStatus === 'partially_open' && (
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          Voltas abertas
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="0"
+            value={turnsOpen}
+            onChange={(e) => setTurnsOpen(e.target.value === '' ? '' : Number(e.target.value))}
+            placeholder="Ex: 2.5"
+          />
+        </label>
+      )}
 
       <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
         Observações

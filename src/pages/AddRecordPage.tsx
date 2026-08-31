@@ -54,6 +54,9 @@ export function AddRecordPage() {
         material: data.material,
         observations: data.observations,
         address: data.address,
+        accessCondition: data.accessCondition,
+        openingStatus: data.openingStatus,
+        turnsOpen: data.turnsOpen,
       })
       navigate('/')
     } catch {

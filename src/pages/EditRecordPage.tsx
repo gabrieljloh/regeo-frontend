@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { RecordForm } from '../components/record/RecordForm'
 import { api } from '../services/api'
-import type { WaterRecord, ValveType, PipeMaterial } from '../types'
+import type { WaterRecord, ValveType, PipeMaterial, AccessCondition, OpeningStatus } from '../types'
 
 interface FormData {
   type: ValveType
@@ -10,6 +10,9 @@ interface FormData {
   material: PipeMaterial
   observations?: string
   address?: string
+  accessCondition?: AccessCondition
+  openingStatus?: OpeningStatus
+  turnsOpen?: number
 }
 
 export function EditRecordPage() {
@@ -34,6 +37,9 @@ export function EditRecordPage() {
         material: data.material,
         observations: data.observations,
         address: data.address,
+        accessCondition: data.accessCondition,
+        openingStatus: data.openingStatus,
+        turnsOpen: data.turnsOpen,
       })
       navigate(`/records/${id}`, { replace: true })
     } catch {
@@ -92,6 +98,9 @@ export function EditRecordPage() {
           initialDiameterMm={record.diameterMm}
           initialMaterial={record.material}
           initialObservations={record.observations}
+          initialAccessCondition={record.accessCondition ?? undefined}
+          initialOpeningStatus={record.openingStatus ?? undefined}
+          initialTurnsOpen={record.turnsOpen ?? undefined}
           submitLabel="Salvar alterações"
           onSubmit={handleSubmit}
           disabled={saving}

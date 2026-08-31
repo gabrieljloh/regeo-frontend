@@ -21,6 +21,17 @@ const MATERIAL_LABELS: Record<string, string> = {
   other: 'Outro',
 }
 
+const ACCESS_CONDITION_LABELS: Record<string, string> = {
+  accessible: 'Acessível',
+  obstructed: 'Obstruído / Tapado',
+}
+
+const OPENING_STATUS_LABELS: Record<string, string> = {
+  fully_open: 'Totalmente aberta',
+  fully_closed: 'Totalmente fechada',
+  partially_open: 'Parcialmente aberta',
+}
+
 const TYPE_COLOR: Record<string, string> = {
   gate: '#1565c0',
   butterfly: '#6a1b9a',
@@ -247,6 +258,19 @@ export function RecordDetailPage() {
           <InfoRow label="Tipo" value={TYPE_LABELS[record.type] ?? record.type} />
           <InfoRow label="Diâmetro da rede" value={`${parseFloat(String(record.diameterMm))} mm`} />
           <InfoRow label="Material da rede" value={MATERIAL_LABELS[record.material] ?? record.material} />
+          {record.accessCondition && (
+            <InfoRow label="Condição de acesso" value={ACCESS_CONDITION_LABELS[record.accessCondition] ?? record.accessCondition} />
+          )}
+          {record.openingStatus && (
+            <InfoRow
+              label="Posição da válvula"
+              value={
+                record.openingStatus === 'partially_open' && record.turnsOpen != null
+                  ? `${OPENING_STATUS_LABELS[record.openingStatus]} (${record.turnsOpen} volta${record.turnsOpen !== 1 ? 's' : ''})`
+                  : OPENING_STATUS_LABELS[record.openingStatus] ?? record.openingStatus
+              }
+            />
+          )}
           {record.observations && (
             <div style={{ padding: '0.75rem 0' }}>
               <span style={{ fontSize: '0.85rem', color: '#757575', fontWeight: 500 }}>Observações</span>

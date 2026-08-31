@@ -47,7 +47,7 @@ function formatDistance(meters?: number): string {
 
 function TypeBadge({ type }: { type: string }) {
   const color = TYPE_COLOR[type] ?? '#757575'
-  const label = TYPE_LABELS[type] ?? type
+  const label = TYPE_LABELS[type] ?? type ?? '?'
   return (
     <div style={{
       width: 46,

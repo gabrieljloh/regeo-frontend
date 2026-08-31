@@ -9,6 +9,12 @@ const TYPE_LABELS: Record<string, string> = {
 const MATERIAL_LABELS: Record<string, string> = {
   ferro_fundido: 'Ferro Fundido', pvc: 'PVC', amianto: 'Amianto', pead: 'PEAD', other: 'Outro',
 }
+const ACCESS_CONDITION_LABELS: Record<string, string> = {
+  accessible: 'Acessível', obstructed: 'Obstruído / Tapado',
+}
+const OPENING_STATUS_LABELS: Record<string, string> = {
+  fully_open: 'Totalmente aberta', fully_closed: 'Totalmente fechada', partially_open: 'Parcialmente aberta',
+}
 
 interface MapViewProps {
   records: WaterRecord[]
@@ -121,6 +127,8 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
               ${record.address ? `<div style="font-size:0.76rem;color:#757575;margin-bottom:6px">Válvula ${typeLabel}</div>` : ''}
               <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Diâmetro da rede: <strong>${record.diameterMm} mm</strong></div>
               <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Material da rede: <strong>${materialLabel}</strong></div>
+              ${record.accessCondition ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Condição: <strong>${ACCESS_CONDITION_LABELS[record.accessCondition] ?? record.accessCondition}</strong></div>` : ''}
+              ${record.openingStatus ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Posição: <strong>${OPENING_STATUS_LABELS[record.openingStatus] ?? record.openingStatus}${record.openingStatus === 'partially_open' && record.turnsOpen != null ? ` (${record.turnsOpen} volta${record.turnsOpen !== 1 ? 's' : ''})` : ''}</strong></div>` : ''}
               ${record.authorName ? `<div style="font-size:0.72rem;color:#9e9e9e;margin-top:6px">${record.authorName}</div>` : ''}
               ${isPending ? `<div style="font-size:0.72rem;color:#FF9800;font-style:italic;margin-top:4px">Pendente de sincronização</div>` : ''}
             </div>
