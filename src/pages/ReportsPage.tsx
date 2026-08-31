@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
 import { useGeolocation } from '../hooks/useGeolocation'
+import { useAuth } from '../contexts/AuthContext'
 import type { WaterRecord, ValveType, PipeMaterial, RecordStatus } from '../types'
 
 const CITY_RADIUS = 50000
@@ -71,15 +72,20 @@ function TypeBar({ type, count, total }: { type: string; count: number; total: n
 }
 
 export function ReportsPage() {
+  const { role } = useAuth()
   const { latitude, longitude } = useGeolocation()
   const [records, setRecords] = useState<WaterRecord[]>([])
   const [filterType, setFilterType] = useState<ValveType | ''>('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
 
   useEffect(() => {
+    if (role === 'admin') {
+      api.getAllRecords().then(setRecords).catch(() => {})
+      return
+    }
     if (latitude == null || longitude == null) return
     api.getNearbyRecords(latitude, longitude, CITY_RADIUS).then(setRecords).catch(() => {})
-  }, [latitude, longitude])
+  }, [role, latitude, longitude])
 
   const filtered = useMemo(
     () => records.filter((r) => {
