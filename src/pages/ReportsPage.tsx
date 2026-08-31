@@ -73,7 +73,7 @@ function TypeBar({ type, count, total }: { type: string; count: number; total: n
 
 export function ReportsPage() {
   const { role } = useAuth()
-  const { latitude, longitude } = useGeolocation()
+  const { latitude, longitude, loading: geoLoading } = useGeolocation()
   const [records, setRecords] = useState<WaterRecord[]>([])
   const [filterType, setFilterType] = useState<ValveType | ''>('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
@@ -124,6 +124,16 @@ export function ReportsPage() {
     a.download = 'registros.csv'
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  if (role !== 'admin' && geoLoading && records.length === 0) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: '0.75rem', color: '#9e9e9e' }}>
+        <div style={{ fontSize: '2rem' }}>📡</div>
+        <p style={{ fontWeight: 500 }}>Aguardando localização…</p>
+        <p style={{ fontSize: '0.8rem' }}>Os registros próximos serão carregados em instantes.</p>
+      </div>
+    )
   }
 
   return (
