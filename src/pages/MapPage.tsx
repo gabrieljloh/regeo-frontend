@@ -313,6 +313,24 @@ export function MapPage() {
         )
       })()}
 
+      <p style={{
+        position: 'absolute',
+        bottom: 10,
+        left: 8,
+        margin: 0,
+        fontSize: '0.65rem',
+        color: 'rgba(0,0,0,0.45)',
+        letterSpacing: '0.01em',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        zIndex: 1,
+        background: 'rgba(255,255,255,0.7)',
+        padding: '2px 6px',
+        borderRadius: 4,
+      }}>
+        Desenvolvimento Gabriel Jorge Lóh &mdash; 2026
+      </p>
+
       <MapView
         records={allRecords}
         userLocation={userLocation}
