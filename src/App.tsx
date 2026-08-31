@@ -21,26 +21,15 @@ function LoadingScreen() {
       alignItems: 'center',
       justifyContent: 'center',
       height: '100vh',
-      background: '#f0f4f8',
-      gap: '0.875rem',
+      background: 'linear-gradient(160deg, #e3f2fd 0%, #bbdefb 100%)',
+      gap: '1rem',
     }}>
-      <div style={{
-        width: 56,
-        height: 56,
-        background: '#1565c0',
-        borderRadius: 16,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '1.75rem',
-        boxShadow: '0 4px 16px rgba(21,101,192,0.3)',
-      }}>
-        💧
-      </div>
-      <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1565c0', letterSpacing: -0.5 }}>
-        ReGeo
-      </span>
-      <span style={{ fontSize: '0.8rem', color: '#78909c' }}>Carregando…</span>
+      <img
+        src="/regeo-logo-login.svg"
+        alt="ReGeo"
+        style={{ width: '100%', maxWidth: 280, height: 'auto' }}
+      />
+      <span style={{ fontSize: '0.8rem', color: 'rgba(1,87,155,0.6)' }}>Carregando…</span>
     </div>
   )
 }
