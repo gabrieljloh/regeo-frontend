@@ -1,0 +1,25 @@
+<svg width="680" height="210" viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Banner ReGeo para tela de login</title>
+<desc>Painel azul com ícone de pin branco e gota azul clara, ao lado do nome ReGeo em gradiente de branco para azul claro.</desc>
+<defs>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600&amp;display=swap');
+</style>
+<linearGradient id="panelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#29B6F6"/>
+<stop offset="100%" stop-color="#01579B"/>
+</linearGradient>
+<linearGradient id="textGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#FFFFFF"/>
+<stop offset="100%" stop-color="#B3E5FC"/>
+</linearGradient>
+</defs>
+<rect x="20" y="10" width="640" height="190" rx="24" fill="url(#panelGrad)"/>
+<g transform="translate(160,30) scale(0.5385)">
+<ellipse cx="100" cy="272" rx="42" ry="9" fill="#01579B" opacity="0.15"/>
+<path d="M100,0 C155,0 200,45 200,100 C200,170 100,260 100,260 C100,260 0,170 0,100 C0,45 45,0 100,0 Z" fill="#FFFFFF"/>
+<path d="M100,40 C130,80 140,110 140,130 C140,153.3 122.1,172 100,172 C77.9,172 60,153.3 60,130 C60,110 70,80 100,40 Z" fill="#29B6F6"/>
+<ellipse cx="82" cy="115" rx="10" ry="16" fill="#E1F5FE" opacity="0.9"/>
+</g>
+<text x="297" y="128" font-family="Montserrat, sans-serif" font-size="72" font-weight="600" fill="url(#textGrad2)">ReGeo</text>
+</svg>

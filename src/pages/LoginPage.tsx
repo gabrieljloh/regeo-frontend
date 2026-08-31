@@ -34,30 +34,15 @@ export function LoginPage() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '1.5rem 1rem',
-      background: '#f0f4f8',
+      background: 'linear-gradient(160deg, #e3f2fd 0%, #bbdefb 100%)',
     }}>
       {/* Identidade do app */}
-      <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-        <div style={{
-          width: 64,
-          height: 64,
-          background: '#1565c0',
-          borderRadius: 18,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '2rem',
-          margin: '0 auto 0.875rem',
-          boxShadow: '0 4px 16px rgba(21,101,192,0.3)',
-        }}>
-          💧
-        </div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1565c0', letterSpacing: -0.5, margin: 0 }}>
-          ReGeo
-        </h1>
-        <p style={{ color: '#78909c', fontSize: '0.8rem', marginTop: 4 }}>
-          Registros de rede de água
-        </p>
+      <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+        <img
+          src="/regeo-logo-login.svg"
+          alt="ReGeo — Registros de rede de água"
+          style={{ width: '100%', maxWidth: 320, height: 'auto' }}
+        />
       </div>
 
       {/* Formulário */}
