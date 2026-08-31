@@ -137,13 +137,16 @@ export function ReportsPage() {
   }
 
   return (
-    <div style={{ padding: '1rem', paddingBottom: '5rem', maxWidth: 600, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2>Relatórios</h2>
+    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+      {/* Cabeçalho azul */}
+      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
+        <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>Relatórios</h2>
         {records.length > 0 && (
-          <span style={{ fontSize: '0.8rem', color: '#757575' }}>{records.length} registros</span>
+          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>{records.length} registros</p>
         )}
       </div>
+
+      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
 
       {/* Cards de resumo */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
@@ -295,6 +298,7 @@ export function ReportsPage() {
           })}
         </ul>
       )}
+      </div>
     </div>
   )
 }

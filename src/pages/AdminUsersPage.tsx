@@ -62,25 +62,31 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto', paddingBottom: '5rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2 style={{ margin: 0 }}>Usuários</h2>
+    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+      {/* Cabeçalho azul */}
+      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <div>
+          <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>Usuários</h2>
+          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>Gerenciamento de acesso</p>
+        </div>
         <button
           onClick={() => { setShowForm((v) => !v); setFormError(null); setFormSuccess(false) }}
           style={{
-            background: showForm ? '#f5f5f5' : '#1565c0',
-            color: showForm ? '#424242' : '#fff',
-            border: 'none',
+            background: 'rgba(255,255,255,0.2)',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,0.4)',
             borderRadius: 8,
-            padding: '0.5rem 1rem',
+            padding: '0.4rem 0.875rem',
             fontWeight: 600,
-            fontSize: '0.875rem',
+            fontSize: '0.82rem',
             cursor: 'pointer',
           }}
         >
           {showForm ? 'Cancelar' : '+ Novo usuário'}
         </button>
       </div>
+
+      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
 
       {formSuccess && (
         <div style={{
@@ -228,6 +234,7 @@ export function AdminUsersPage() {
           })}
         </ul>
       )}
+      </div>
     </div>
   )
 }

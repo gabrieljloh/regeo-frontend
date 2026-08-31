@@ -137,15 +137,20 @@ export function RecordListPage() {
   const hasContent = records.length > 0 || localRecords.length > 0
 
   return (
-    <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2>{role === 'admin' ? 'Todos os registros' : 'Registros'}</h2>
+    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+      {/* Cabeçalho azul */}
+      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
+        <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>
+          {role === 'admin' ? 'Todos os registros' : 'Registros'}
+        </h2>
         {hasContent && (
-          <span style={{ fontSize: '0.8rem', color: '#757575' }}>
+          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
             {records.length + localRecords.length} encontrados
-          </span>
+          </p>
         )}
       </div>
+
+      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
 
       {localRecords.length > 0 && (
         <section style={{ marginBottom: '1.5rem' }}>
@@ -357,6 +362,7 @@ export function RecordListPage() {
           </ul>
         </>
       )}
+      </div>
     </div>
   )
 }
