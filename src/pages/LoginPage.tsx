@@ -29,6 +29,7 @@ export function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
+      position: 'relative',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -104,6 +105,19 @@ export function LoginPage() {
           {loading ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+
+      <p style={{
+        position: 'absolute',
+        bottom: '1rem',
+        left: '1rem',
+        margin: 0,
+        fontSize: '0.7rem',
+        color: 'rgba(1,87,155,0.55)',
+        letterSpacing: '0.02em',
+        userSelect: 'none',
+      }}>
+        Desenvolvimento Gabriel Jorge Lóh &mdash; 2026
+      </p>
     </div>
   )
 }
