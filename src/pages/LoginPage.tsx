@@ -111,12 +111,13 @@ export function LoginPage() {
         bottom: '1rem',
         left: '1rem',
         margin: 0,
-        fontSize: '0.7rem',
-        color: 'rgba(1,87,155,0.55)',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+        color: 'rgba(1,87,155,0.75)',
         letterSpacing: '0.02em',
         userSelect: 'none',
       }}>
-        Desenvolvimento Gabriel Jorge Lóh &mdash; 2026
+        Desenvolvido por: Gabriel Jorge Lóh - 2026
       </p>
     </div>
   )

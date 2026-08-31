@@ -318,17 +318,18 @@ export function MapPage() {
         bottom: 10,
         left: 8,
         margin: 0,
-        fontSize: '0.65rem',
-        color: 'rgba(0,0,0,0.45)',
+        fontSize: '0.72rem',
+        fontWeight: 600,
+        color: 'rgba(0,0,0,0.65)',
         letterSpacing: '0.01em',
         pointerEvents: 'none',
         userSelect: 'none',
         zIndex: 1,
-        background: 'rgba(255,255,255,0.7)',
-        padding: '2px 6px',
+        background: 'rgba(255,255,255,0.85)',
+        padding: '3px 8px',
         borderRadius: 4,
       }}>
-        Desenvolvimento Gabriel Jorge Lóh &mdash; 2026
+        Desenvolvido por: Gabriel Jorge Lóh - 2026
       </p>
 
       <MapView
