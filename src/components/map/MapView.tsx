@@ -55,7 +55,13 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
 
     mapRef.current = map
 
+    // Garante que o mapa recalcule seu tamanho quando o container é medido/exibido
+    // após a inicialização (evita o "quadrado cinza" quando o container inicia com 0px)
+    const resizeObserver = new ResizeObserver(() => map.resize())
+    resizeObserver.observe(containerRef.current)
+
     return () => {
+      resizeObserver.disconnect()
       centeredRef.current = false
       userMarkerRef.current = null
       map.remove()

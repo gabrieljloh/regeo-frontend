@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['logo-app.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Registros de Rede de Água',
         short_name: 'RedeÁgua',

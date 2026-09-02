@@ -23,7 +23,13 @@ export function MiniMap({ latitude, longitude }: MiniMapProps) {
 
     new maplibregl.Marker().setLngLat([longitude, latitude]).addTo(map)
 
-    return () => map.remove()
+    const resizeObserver = new ResizeObserver(() => map.resize())
+    resizeObserver.observe(containerRef.current)
+
+    return () => {
+      resizeObserver.disconnect()
+      map.remove()
+    }
   }, [latitude, longitude])
 
   return <div ref={containerRef} role="img" aria-label="Mapa com localização do registro" style={{ width: '100%', height: 200, borderRadius: 8 }} />
