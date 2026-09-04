@@ -46,7 +46,7 @@ export function AddRecordPage() {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      await api.createRecord({
+      const created = await api.createRecord({
         latitude: adminLat,
         longitude: adminLng,
         type: data.type,
@@ -58,6 +58,9 @@ export function AddRecordPage() {
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
       })
+      for (let i = 0; i < data.photoBlobs.length; i++) {
+        await api.uploadPhoto(created.id, data.photoBlobs[i], i)
+      }
       navigate('/')
     } catch {
       setSubmitError('Erro ao salvar registro. Verifique a conexão e tente novamente.')

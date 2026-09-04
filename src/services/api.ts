@@ -18,6 +18,24 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json()
 }
 
+// Envio de arquivos: NÃO define Content-Type — o browser precisa setar o
+// boundary do multipart automaticamente a partir do FormData.
+async function apiFetchMultipart<T>(path: string, body: FormData): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession()
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    body,
+    headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+function photoFilename(blob: Blob): string {
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg'
+  return `photo.${ext}`
+}
+
 function parseWKT(wkt: string): { latitude: number; longitude: number } {
   const match = wkt?.match(/POINT\(([^ ]+) ([^)]+)\)/)
   if (!match) return { latitude: 0, longitude: 0 }
@@ -134,10 +152,23 @@ export const api = {
     apiFetch<void>(`/records/${id}`, { method: 'DELETE' }),
 
   syncBatch: (body: { records: object[] }) =>
-    apiFetch<{ created: string[]; skipped: string[]; failed: { localId: string; reason: string }[] }>(
+    apiFetch<{
+      created: { localId: string; id: string }[]
+      skipped: { localId: string; id: string }[]
+      failed: { localId: string; reason: string }[]
+    }>(
       '/sync/batch',
       { method: 'POST', body: JSON.stringify(body) },
     ),
+
+  uploadPhoto: (recordId: string, blob: Blob, order = 0) => {
+    const form = new FormData()
+    form.append('file', blob, photoFilename(blob))
+    return apiFetchMultipart<{ id: string; publicUrl: string }>(
+      `/records/${recordId}/photos?order=${order}`,
+      form,
+    )
+  },
 
   listUsers: () =>
     apiFetch<{ id: string; email: string; role: string; createdAt: string }[]>('/admin/users'),
