@@ -80,7 +80,19 @@ export function AddRecordPage() {
         authorName: user?.email ?? '',
         editHistory: [],
       })
-      syncPendingRecords().catch(() => {})
+      // Online: aguarda o sync e mostra o erro real se falhar (o registro já
+      // está salvo localmente). Offline: dispara em segundo plano e segue.
+      if (navigator.onLine) {
+        try {
+          await syncPendingRecords()
+        } catch (syncErr) {
+          setSubmitError(`Falha na sincronização: ${syncErr instanceof Error ? `${syncErr.name}: ${syncErr.message}` : String(syncErr)}`)
+          setSubmitting(false)
+          return
+        }
+      } else {
+        syncPendingRecords().catch(() => {})
+      }
       navigate('/')
     } catch (err) {
       setSubmitError(err instanceof Error ? `${err.name}: ${err.message}` : 'Erro ao salvar registro. Tente novamente.')
