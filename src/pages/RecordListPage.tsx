@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { Link } from 'react-router-dom'
+import { ChevronRight, MapPin, Trash2 } from 'lucide-react'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
 import { api } from '../services/api'
@@ -49,22 +50,15 @@ function TypeBadge({ type }: { type: string }) {
   const color = TYPE_COLOR[type] ?? '#757575'
   const label = TYPE_LABELS[type] ?? type ?? '?'
   return (
-    <div style={{
-      width: 46,
-      height: 46,
-      borderRadius: 12,
-      background: color + '18',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    }}>
+    <div
+      className="flex size-[46px] shrink-0 flex-col items-center justify-center rounded-xl"
+      style={{ background: color + '18' }}
+    >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="10" stroke={color} strokeWidth="2" />
         <path d="M8 12h8M12 8v8" stroke={color} strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span style={{ color, fontSize: '0.55rem', fontWeight: 700, marginTop: 2, letterSpacing: 0.2 }}>
+      <span className="mt-0.5 text-[0.55rem] font-bold tracking-wide" style={{ color }}>
         {label.slice(0, 3).toUpperCase()}
       </span>
     </div>
@@ -74,15 +68,10 @@ function TypeBadge({ type }: { type: string }) {
 function MaterialTag({ material }: { material: string }) {
   const { bg, text } = MATERIAL_COLOR[material] ?? { bg: '#f5f5f5', text: '#616161' }
   return (
-    <span style={{
-      background: bg,
-      color: text,
-      fontSize: '0.7rem',
-      fontWeight: 600,
-      padding: '2px 8px',
-      borderRadius: 999,
-      whiteSpace: 'nowrap',
-    }}>
+    <span
+      className="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
+      style={{ background: bg, color: text }}
+    >
       {MATERIAL_LABELS[material] ?? material}
     </span>
   )
@@ -91,19 +80,22 @@ function MaterialTag({ material }: { material: string }) {
 function SyncStatusBadge({ status }: { status: PendingRecord['status'] }) {
   const isError = status === 'error'
   return (
-    <span style={{
-      fontSize: '0.7rem',
-      fontWeight: 600,
-      padding: '2px 8px',
-      borderRadius: 999,
-      background: isError ? '#ffebee' : '#fff3e0',
-      color: isError ? '#c62828' : '#e65100',
-      whiteSpace: 'nowrap',
-    }}>
+    <span
+      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
+        isError ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
+      }`}
+    >
       {isError ? 'Erro de sinc.' : 'Pendente'}
     </span>
   )
 }
+
+const SectionHeader = ({ dotClass, children }: { dotClass: string; children: React.ReactNode }) => (
+  <div className="mb-2.5 flex items-center gap-2">
+    <div className={`size-2 shrink-0 rounded-full ${dotClass}`} />
+    <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{children}</span>
+  </div>
+)
 
 export function RecordListPage() {
   const { role } = useAuth()
@@ -138,231 +130,137 @@ export function RecordListPage() {
   const hasContent = records.length > 0 || localRecords.length > 0
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+    <div className="min-h-screen bg-muted/40 pb-20">
       {/* Cabeçalho azul */}
-      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
-        <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>
+      <div className="bg-primary px-4 pb-6 pt-4 text-primary-foreground">
+        <h2 className="text-xl font-semibold text-primary-foreground">
           {role === 'admin' ? 'Todos os registros' : 'Registros'}
         </h2>
         {hasContent && (
-          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
+          <p className="mt-1 text-sm text-primary-foreground/85">
             {records.length + localRecords.length} encontrados
           </p>
         )}
       </div>
 
-      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
-
-      {localRecords.length > 0 && (
-        <section style={{ marginBottom: '1.5rem' }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: '0.625rem',
-          }}>
-            <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ff9800', flexShrink: 0 }} />
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#757575', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <div className="mx-auto max-w-[600px] p-4">
+        {localRecords.length > 0 && (
+          <section className="mb-6">
+            <SectionHeader dotClass="bg-amber-500">
               Pendentes de sincronização ({localRecords.length})
-            </span>
-          </div>
-          <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-            {localRecords.map((r) => (
-              <li
-                key={r.localId}
-                style={{
-                  background: '#fff',
-                  borderRadius: 12,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
-                  borderLeft: `4px solid ${r.status === 'error' ? '#f44336' : '#ff9800'}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0.875rem',
-                  gap: '0.875rem',
-                }}
-              >
-                <TypeBadge type={r.type} />
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
-                    </span>
-                    <SyncStatusBadge status={r.status} />
-                  </div>
-                  {r.address && (
-                    <span style={{ fontSize: '0.78rem', color: '#757575' }}>
-                      Válvula {TYPE_LABELS[r.type] ?? r.type}
-                    </span>
-                  )}
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#424242' }}>
-                      Diâmetro da rede: {r.diameterMm} mm
-                    </span>
-                    <MaterialTag material={r.material} />
-                  </div>
-
-                  <div style={{
-                    marginTop: 6,
-                    fontSize: '0.75rem',
-                    color: '#9e9e9e',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}>
-                    <span>{new Date(r.createdAt).toLocaleDateString('pt-BR')}</span>
-                    <span>·</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {r.authorName}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => handleDelete(r.localId!)}
-                  aria-label="Excluir registro pendente"
-                  style={{
-                    flexShrink: 0,
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 8,
-                    borderRadius: 8,
-                    color: '#bdbdbd',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'color 0.15s, background 0.15s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#f44336'
-                    e.currentTarget.style.background = '#ffebee'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = '#bdbdbd'
-                    e.currentTarget.style.background = 'none'
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {records.length === 0 && localRecords.length === 0 ? (
-        <div style={{
-          textAlign: 'center',
-          padding: '3rem 1rem',
-          color: '#9e9e9e',
-        }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📍</div>
-          <p style={{ fontWeight: 500 }}>Nenhum registro encontrado</p>
-          <p style={{ fontSize: '0.85rem', marginTop: 4 }}>nas proximidades</p>
-        </div>
-      ) : records.length > 0 && (
-        <>
-          {localRecords.length > 0 && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginBottom: '0.625rem',
-            }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#1565c0', flexShrink: 0 }} />
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#757575', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                Sincronizados ({records.length})
-              </span>
-            </div>
-          )}
-          <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-            {records.map((r) => (
-              <li
-                key={r.id}
-                style={{
-                  background: '#fff',
-                  borderRadius: 12,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
-                  borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}`,
-                }}
-              >
-                <Link
-                  to={`/records/${r.id}`}
-                  style={{
-                    display: 'flex',
-                    padding: '0.875rem',
-                    gap: '0.875rem',
-                    alignItems: 'center',
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    cursor: 'pointer',
-                    transition: 'box-shadow 0.15s',
-                  }}
+            </SectionHeader>
+            <ul className="flex list-none flex-col gap-2.5 p-0">
+              {localRecords.map((r) => (
+                <li
+                  key={r.localId}
+                  className="flex items-center gap-3.5 rounded-xl bg-card p-3.5 shadow-sm"
+                  style={{ borderLeft: `4px solid ${r.status === 'error' ? '#f44336' : '#ff9800'}` }}
                 >
                   <TypeBadge type={r.type} />
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[0.95rem] font-semibold text-foreground">
                         {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
                       </span>
-                      {r.distance_meters != null && (
-                        <span style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          color: '#1976d2',
-                          background: '#e3f2fd',
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          whiteSpace: 'nowrap',
-                        }}>
-                          {formatDistance(r.distance_meters)}
-                        </span>
-                      )}
+                      <SyncStatusBadge status={r.status} />
                     </div>
-
                     {r.address && (
-                      <span style={{ fontSize: '0.78rem', color: '#757575' }}>
+                      <span className="text-xs text-muted-foreground">
                         Válvula {TYPE_LABELS[r.type] ?? r.type}
                       </span>
                     )}
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#424242' }}>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <span className="text-sm font-medium text-foreground/80">
                         Diâmetro da rede: {r.diameterMm} mm
                       </span>
                       <MaterialTag material={r.material} />
                     </div>
 
-                    <div style={{
-                      marginTop: 6,
-                      fontSize: '0.75rem',
-                      color: '#9e9e9e',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}>
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span>{new Date(r.createdAt).toLocaleDateString('pt-BR')}</span>
                       <span>·</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {r.authorName}
-                      </span>
+                      <span className="truncate">{r.authorName}</span>
                     </div>
                   </div>
 
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0, color: '#bdbdbd' }}>
-                    <path d="M9 18l6-6-6-6" stroke="#bdbdbd" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                  <button
+                    onClick={() => handleDelete(r.localId!)}
+                    aria-label="Excluir registro pendente"
+                    className="flex shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground/60 transition-colors hover:bg-red-50 hover:text-red-500"
+                  >
+                    <Trash2 className="size-[18px]" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {records.length === 0 && localRecords.length === 0 ? (
+          <div className="px-4 py-12 text-center text-muted-foreground">
+            <MapPin className="mx-auto mb-2 size-10 text-primary/70" />
+            <p className="font-medium">Nenhum registro encontrado</p>
+            <p className="mt-1 text-sm">nas proximidades</p>
+          </div>
+        ) : records.length > 0 && (
+          <>
+            {localRecords.length > 0 && (
+              <SectionHeader dotClass="bg-primary">Sincronizados ({records.length})</SectionHeader>
+            )}
+            <ul className="flex list-none flex-col gap-2.5 p-0">
+              {records.map((r) => (
+                <li
+                  key={r.id}
+                  className="rounded-xl bg-card shadow-sm"
+                  style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
+                >
+                  <Link
+                    to={`/records/${r.id}`}
+                    className="flex items-center gap-3.5 p-3.5 text-inherit no-underline"
+                  >
+                    <TypeBadge type={r.type} />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[0.95rem] font-semibold text-foreground">
+                          {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
+                        </span>
+                        {r.distance_meters != null && (
+                          <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                            {formatDistance(r.distance_meters)}
+                          </span>
+                        )}
+                      </div>
+
+                      {r.address && (
+                        <span className="text-xs text-muted-foreground">
+                          Válvula {TYPE_LABELS[r.type] ?? r.type}
+                        </span>
+                      )}
+
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <span className="text-sm font-medium text-foreground/80">
+                          Diâmetro da rede: {r.diameterMm} mm
+                        </span>
+                        <MaterialTag material={r.material} />
+                      </div>
+
+                      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span>{new Date(r.createdAt).toLocaleDateString('pt-BR')}</span>
+                        <span>·</span>
+                        <span className="truncate">{r.authorName}</span>
+                      </div>
+                    </div>
+
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </div>
   )
