@@ -1,63 +1,57 @@
-import { useRef, useState } from 'react'
-import { useCamera } from '../../hooks/useCamera'
+import type { ChangeEvent, CSSProperties } from 'react'
 
 interface PhotoCaptureProps {
   onCapture: (blob: Blob) => void
 }
 
+const buttonStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '0.4rem',
+  padding: '0.55rem 0.95rem',
+  borderRadius: 8,
+  border: '1px solid #1976d2',
+  background: '#e3f2fd',
+  color: '#0d47a1',
+  fontWeight: 600,
+  fontSize: '0.85rem',
+  cursor: 'pointer',
+}
+
 export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const [active, setActive] = useState(false)
-  const { startCamera, capturePhoto, stopCamera } = useCamera()
-
-  async function handleOpen() {
-    setActive(true)
-    await startCamera(videoRef.current!)
-  }
-
-  async function handleCapture() {
-    const blob = await capturePhoto(videoRef.current!)
-    onCapture(blob)
-    stopCamera()
-    setActive(false)
-  }
-
-  function handleCancel() {
-    stopCamera()
-    setActive(false)
-  }
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (file) onCapture(file)
+  function handleFiles(e: ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files
+    if (files) {
+      for (const file of Array.from(files)) onCapture(file)
+    }
+    // Limpa o valor para permitir capturar/selecionar o mesmo arquivo novamente
+    e.target.value = ''
   }
 
   return (
-    <div>
-      {!active && (
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button type="button" onClick={handleOpen}>Câmera</button>
-          <label style={{ cursor: 'pointer' }}>
-            Galeria
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              style={{ display: 'none' }}
-              onChange={handleFileChange}
-            />
-          </label>
-        </div>
-      )}
-      {active && (
-        <div>
-          <video ref={videoRef} playsInline muted style={{ width: '100%', borderRadius: 8 }} />
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-            <button type="button" onClick={handleCapture}>Fotografar</button>
-            <button type="button" onClick={handleCancel}>Cancelar</button>
-          </div>
-        </div>
-      )}
+    <div style={{ display: 'flex', gap: '0.5rem' }}>
+      {/* capture="environment" abre a câmera nativa (traseira) direto no celular.
+          Funciona no PWA standalone do iOS, onde getUserMedia é bloqueado. */}
+      <label style={buttonStyle}>
+        📷 Câmera
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          style={{ display: 'none' }}
+          onChange={handleFiles}
+        />
+      </label>
+      <label style={buttonStyle}>
+        🖼️ Galeria
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={handleFiles}
+        />
+      </label>
     </div>
   )
 }
