@@ -1,22 +1,12 @@
-import type { ChangeEvent, CSSProperties } from 'react'
+import type { ChangeEvent } from 'react'
+import { Camera, Images } from 'lucide-react'
 
 interface PhotoCaptureProps {
   onCapture: (blob: Blob) => void
 }
 
-const buttonStyle: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '0.4rem',
-  padding: '0.55rem 0.95rem',
-  borderRadius: 8,
-  border: '1px solid #1976d2',
-  background: '#e3f2fd',
-  color: '#0d47a1',
-  fontWeight: 600,
-  fontSize: '0.85rem',
-  cursor: 'pointer',
-}
+const labelClass =
+  'inline-flex cursor-pointer items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10'
 
 export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
   function handleFiles(e: ChangeEvent<HTMLInputElement>) {
@@ -29,26 +19,26 @@ export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
   }
 
   return (
-    <div style={{ display: 'flex', gap: '0.5rem' }}>
+    <div className="flex gap-2">
       {/* capture="environment" abre a câmera nativa (traseira) direto no celular.
           Funciona no PWA standalone do iOS, onde getUserMedia é bloqueado. */}
-      <label style={buttonStyle}>
-        📷 Câmera
+      <label className={labelClass}>
+        <Camera className="size-4" /> Câmera
         <input
           type="file"
           accept="image/*"
           capture="environment"
-          style={{ display: 'none' }}
+          className="hidden"
           onChange={handleFiles}
         />
       </label>
-      <label style={buttonStyle}>
-        🖼️ Galeria
+      <label className={labelClass}>
+        <Images className="size-4" /> Galeria
         <input
           type="file"
           accept="image/*"
           multiple
-          style={{ display: 'none' }}
+          className="hidden"
           onChange={handleFiles}
         />
       </label>
