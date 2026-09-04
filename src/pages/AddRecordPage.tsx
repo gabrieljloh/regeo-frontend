@@ -82,8 +82,8 @@ export function AddRecordPage() {
       })
       syncPendingRecords().catch(() => {})
       navigate('/')
-    } catch {
-      setSubmitError('Erro ao salvar registro. Tente novamente.')
+    } catch (err) {
+      setSubmitError(err instanceof Error ? `${err.name}: ${err.message}` : 'Erro ao salvar registro. Tente novamente.')
       setSubmitting(false)
     }
   }
