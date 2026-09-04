@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { RecordForm } from '../components/record/RecordForm'
+import { PageHeader } from '../components/layout/PageHeader'
 import { api } from '../services/api'
 import type { WaterRecord, ValveType, PipeMaterial, AccessCondition, OpeningStatus } from '../types'
 
@@ -53,47 +54,27 @@ export function EditRecordPage() {
   }
 
   if (error) return (
-    <div style={{ padding: '1rem', textAlign: 'center', color: '#9e9e9e', marginTop: '3rem' }}>
-      <div style={{ fontSize: '2rem' }}>⚠️</div>
-      <p style={{ marginTop: 8 }}>Registro não encontrado.</p>
+    <div className="mt-12 px-4 text-center text-muted-foreground">
+      <div className="text-3xl">⚠️</div>
+      <p className="mt-2">Registro não encontrado.</p>
     </div>
   )
 
   if (!record) return (
-    <div style={{ padding: '1rem', textAlign: 'center', color: '#9e9e9e', marginTop: '3rem' }}>
+    <div className="mt-12 px-4 text-center text-muted-foreground">
       <p>Carregando…</p>
     </div>
   )
 
   return (
-    <div style={{ paddingBottom: '5rem' }}>
-      <div style={{
-        background: '#1976d2',
-        padding: '1rem 1rem 1.5rem',
-        color: '#fff',
-      }}>
-        <button
-          onClick={() => navigate(-1)}
-          style={{
-            background: 'rgba(255,255,255,0.2)',
-            color: '#fff',
-            padding: '0.375rem 0.75rem',
-            borderRadius: 8,
-            fontSize: '0.85rem',
-            marginBottom: '0.75rem',
-          }}
-        >
-          ← Voltar
-        </button>
-        <h2 style={{ color: '#fff', fontSize: '1.2rem' }}>
-          Editar registro
-        </h2>
-        <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 2 }}>
-          {record.address || `Válvula — ${record.type}`}
-        </p>
-      </div>
+    <div className="pb-20">
+      <PageHeader
+        title="Editar registro"
+        onBack={() => navigate(-1)}
+        subtitle={record.address || `Válvula — ${record.type}`}
+      />
 
-      <div style={{ padding: '1rem' }}>
+      <div className="p-4">
         <RecordForm
           latitude={record.latitude}
           longitude={record.longitude}

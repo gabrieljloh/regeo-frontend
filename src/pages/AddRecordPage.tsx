@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { MapPin } from 'lucide-react'
 import { RecordForm } from '../components/record/RecordForm'
+import { PageHeader } from '../components/layout/PageHeader'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../db/db'
@@ -111,26 +113,13 @@ export function AddRecordPage() {
   if (role === 'admin') {
     if (adminLat == null || adminLng == null) {
       return (
-        <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#757575' }}>
-          <p style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>📍</p>
-          <p style={{ fontWeight: 600, color: '#212121', marginBottom: '0.5rem' }}>
-            Nenhuma localização selecionada
-          </p>
-          <p style={{ fontSize: '0.875rem', marginBottom: '1.5rem' }}>
-            Clique no mapa na posição onde deseja cadastrar o registro.
-          </p>
+        <div className="px-4 py-8 text-center text-muted-foreground">
+          <MapPin className="mx-auto mb-3 size-8 text-primary" />
+          <p className="mb-2 font-semibold text-foreground">Nenhuma localização selecionada</p>
+          <p className="mb-6 text-sm">Clique no mapa na posição onde deseja cadastrar o registro.</p>
           <Link
             to="/"
-            style={{
-              display: 'inline-block',
-              background: '#1565c0',
-              color: '#fff',
-              padding: '0.625rem 1.25rem',
-              borderRadius: 8,
-              fontWeight: 600,
-              textDecoration: 'none',
-              fontSize: '0.9rem',
-            }}
+            className="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
             Ir para o mapa
           </Link>
@@ -139,31 +128,16 @@ export function AddRecordPage() {
     }
 
     return (
-      <div style={{ paddingBottom: '5rem' }}>
-        <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
-          <button
-            onClick={() => navigate('/')}
-            style={{
-              background: 'rgba(255,255,255,0.2)',
-              color: '#fff',
-              padding: '0.375rem 0.75rem',
-              borderRadius: 8,
-              fontSize: '0.85rem',
-              marginBottom: '0.75rem',
-            }}
-          >
-            ← Voltar ao mapa
-          </button>
-          <h2 style={{ color: '#fff', fontSize: '1.2rem' }}>Novo Registro</h2>
-          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 2 }}>
-            Local: {adminLat.toFixed(6)}, {adminLng.toFixed(6)}
-          </p>
-        </div>
-        <div style={{ padding: '1rem' }}>
+      <div className="pb-20">
+        <PageHeader
+          title="Novo Registro"
+          onBack={() => navigate('/')}
+          backLabel="Voltar ao mapa"
+          subtitle={`Local: ${adminLat.toFixed(6)}, ${adminLng.toFixed(6)}`}
+        />
+        <div className="p-4">
           {submitError && (
-            <p role="alert" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
-              {submitError}
-            </p>
+            <p role="alert" className="mb-4 text-sm text-destructive">{submitError}</p>
           )}
           <RecordForm
             latitude={adminLat}
@@ -185,33 +159,16 @@ export function AddRecordPage() {
     : null
 
   return (
-    <div style={{ paddingBottom: '5rem' }}>
-      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
-        <button
-          onClick={() => navigate('/')}
-          style={{
-            background: 'rgba(255,255,255,0.2)',
-            color: '#fff',
-            padding: '0.375rem 0.75rem',
-            borderRadius: 8,
-            fontSize: '0.85rem',
-            marginBottom: '0.75rem',
-          }}
-        >
-          ← Voltar ao mapa
-        </button>
-        <h2 style={{ color: '#fff', fontSize: '1.2rem' }}>Novo Registro</h2>
-        {gpsStatusMsg && (
-          <p aria-live="polite" style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
-            {gpsStatusMsg}
-          </p>
-        )}
-      </div>
-      <div style={{ padding: '1rem' }}>
+    <div className="pb-20">
+      <PageHeader
+        title="Novo Registro"
+        onBack={() => navigate('/')}
+        backLabel="Voltar ao mapa"
+        subtitle={gpsStatusMsg ? <span aria-live="polite">{gpsStatusMsg}</span> : undefined}
+      />
+      <div className="p-4">
         {submitError && (
-          <p role="alert" aria-live="polite" style={{ color: '#c62828', marginBottom: '1rem', fontSize: '0.875rem' }}>
-            {submitError}
-          </p>
+          <p role="alert" aria-live="polite" className="mb-4 text-sm text-destructive">{submitError}</p>
         )}
         <RecordForm
           latitude={latitude ?? 0}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { MiniMap } from '../components/map/MiniMap'
 import { PhotoLightbox } from '../components/record/PhotoLightbox'
 import { api } from '../services/api'
@@ -43,18 +44,16 @@ const TYPE_COLOR: Record<string, string> = {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: '0.75rem 0',
-      borderBottom: '1px solid #f0f0f0',
-    }}>
-      <span style={{ fontSize: '0.85rem', color: '#757575', fontWeight: 500 }}>{label}</span>
-      <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#212121' }}>{value}</span>
+    <div className="flex items-center justify-between border-b border-border py-3 last:border-b-0">
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      <span className="text-sm font-semibold text-foreground">{value}</span>
     </div>
   )
 }
+
+const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{children}</p>
+)
 
 export function RecordDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -72,14 +71,14 @@ export function RecordDetailPage() {
   }, [id])
 
   if (error) return (
-    <div style={{ padding: '1rem', textAlign: 'center', color: '#9e9e9e', marginTop: '3rem' }}>
-      <div style={{ fontSize: '2rem' }}>⚠️</div>
-      <p style={{ marginTop: 8 }}>Registro não encontrado.</p>
+    <div className="mt-12 px-4 text-center text-muted-foreground">
+      <div className="text-3xl">⚠️</div>
+      <p className="mt-2">Registro não encontrado.</p>
     </div>
   )
 
   if (!record) return (
-    <div style={{ padding: '1rem', textAlign: 'center', color: '#9e9e9e', marginTop: '3rem' }}>
+    <div className="mt-12 px-4 text-center text-muted-foreground">
       <p>Carregando…</p>
     </div>
   )
@@ -100,114 +99,59 @@ export function RecordDetailPage() {
     }
   }
 
+  const headerBtn =
+    'inline-flex items-center gap-1.5 rounded-lg bg-white/20 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/30'
+
   return (
-    <div style={{ paddingBottom: '5rem' }}>
-      {/* Header */}
-      <div style={{
-        background: accentColor,
-        padding: '1rem 1rem 1.5rem',
-        color: '#fff',
-        position: 'relative',
-      }}>
-        <button
-          onClick={() => navigate(-1)}
-          style={{
-            background: 'rgba(255,255,255,0.2)',
-            color: '#fff',
-            padding: '0.375rem 0.75rem',
-            borderRadius: 8,
-            fontSize: '0.85rem',
-            marginBottom: '0.75rem',
-          }}
-        >
-          ← Voltar
+    <div className="pb-20">
+      {/* Header — cor de destaque varia por tipo de válvula */}
+      <div className="relative px-4 pb-6 pt-4 text-white" style={{ background: accentColor }}>
+        <button onClick={() => navigate(-1)} className={`mb-3 ${headerBtn}`}>
+          <ArrowLeft className="size-4" /> Voltar
         </button>
-        <h2 style={{ color: '#fff', fontSize: '1.25rem' }}>
+        <h2 className="text-xl font-semibold text-white">
           {record.address || `Válvula ${TYPE_LABELS[record.type] ?? record.type}`}
         </h2>
         {record.address && (
-          <p style={{ opacity: 0.8, fontSize: '0.8rem', marginTop: 2 }}>
-            Válvula {TYPE_LABELS[record.type] ?? record.type}
-          </p>
+          <p className="mt-0.5 text-sm text-white/80">Válvula {TYPE_LABELS[record.type] ?? record.type}</p>
         )}
-        <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>
+        <p className="mt-1 text-sm text-white/85">
           Cadastrado em {new Date(record.createdAt).toLocaleDateString('pt-BR')} por {record.authorName || '—'}
         </p>
 
-        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigate('/', { state: { focusLat: record.latitude, focusLng: record.longitude } })}
-            style={{
-              background: 'rgba(255,255,255,0.2)',
-              color: '#fff',
-              padding: '0.375rem 0.875rem',
-              borderRadius: 8,
-              fontSize: '0.85rem',
-              fontWeight: 600,
-            }}
+            className={headerBtn}
           >
-            📍 Ver no mapa
+            <MapPin className="size-4" /> Ver no mapa
           </button>
 
           {canModify && !confirmDelete && (
             <>
-              <button
-                onClick={() => navigate(`/records/${id}/edit`)}
-                style={{
-                  background: 'rgba(255,255,255,0.2)',
-                  color: '#fff',
-                  padding: '0.375rem 0.875rem',
-                  borderRadius: 8,
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                }}
-              >
-                ✏️ Editar
+              <button onClick={() => navigate(`/records/${id}/edit`)} className={headerBtn}>
+                <Pencil className="size-4" /> Editar
               </button>
               <button
                 onClick={() => setConfirmDelete(true)}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  color: '#fff',
-                  padding: '0.375rem 0.875rem',
-                  borderRadius: 8,
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  border: '1px solid rgba(255,255,255,0.4)',
-                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/25"
               >
-                🗑️ Excluir
+                <Trash2 className="size-4" /> Excluir
               </button>
             </>
           )}
 
           {canModify && confirmDelete && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>Tem certeza?</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-white/90">Tem certeza?</span>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                style={{
-                  background: '#d32f2f',
-                  color: '#fff',
-                  padding: '0.375rem 0.75rem',
-                  borderRadius: 8,
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                }}
+                className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting ? 'Excluindo…' : 'Confirmar'}
               </button>
-              <button
-                onClick={() => setConfirmDelete(false)}
-                style={{
-                  background: 'rgba(255,255,255,0.2)',
-                  color: '#fff',
-                  padding: '0.375rem 0.75rem',
-                  borderRadius: 8,
-                  fontSize: '0.82rem',
-                }}
-              >
+              <button onClick={() => setConfirmDelete(false)} className={headerBtn}>
                 Cancelar
               </button>
             </div>
@@ -215,14 +159,12 @@ export function RecordDetailPage() {
         </div>
       </div>
 
-      <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div className="flex flex-col gap-4 p-4">
         {/* Fotos */}
         {record.photos.length > 0 && (
           <div>
-            <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
-              Fotos
-            </p>
-            <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: 4 }}>
+            <SectionLabel>Fotos</SectionLabel>
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {record.photos.map((url, i) => (
                 <img
                   key={i}
@@ -235,7 +177,7 @@ export function RecordDetailPage() {
                   tabIndex={0}
                   aria-label={`Ampliar foto ${i + 1}`}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenIndex(i) } }}
-                  style={{ height: 140, width: 140, objectFit: 'cover', borderRadius: 10, flexShrink: 0, cursor: 'pointer' }}
+                  className="size-[140px] shrink-0 cursor-pointer rounded-xl object-cover"
                 />
               ))}
             </div>
@@ -245,18 +187,16 @@ export function RecordDetailPage() {
         {/* Mapa */}
         {record.latitude !== 0 && record.longitude !== 0 && (
           <div>
-            <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
-              Localização
-            </p>
-            <div style={{ borderRadius: 12, overflow: 'hidden' }}>
+            <SectionLabel>Localização</SectionLabel>
+            <div className="overflow-hidden rounded-xl">
               <MiniMap latitude={record.latitude} longitude={record.longitude} />
             </div>
           </div>
         )}
 
         {/* Dados técnicos */}
-        <div style={{ background: '#fff', borderRadius: 12, padding: '0 1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-          <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, paddingTop: '0.875rem' }}>
+        <div className="rounded-xl bg-card px-4 shadow-sm">
+          <p className="pt-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Dados técnicos
           </p>
           {record.address && (
@@ -279,17 +219,17 @@ export function RecordDetailPage() {
             />
           )}
           {record.observations && (
-            <div style={{ padding: '0.75rem 0' }}>
-              <span style={{ fontSize: '0.85rem', color: '#757575', fontWeight: 500 }}>Observações</span>
-              <p style={{ marginTop: 4, fontSize: '0.9rem', color: '#212121' }}>{record.observations}</p>
+            <div className="py-3">
+              <span className="text-sm font-medium text-muted-foreground">Observações</span>
+              <p className="mt-1 text-sm text-foreground">{record.observations}</p>
             </div>
           )}
         </div>
 
         {/* Histórico */}
         {record.editHistory.length > 0 && (
-          <div style={{ background: '#fff', borderRadius: 12, padding: '0 1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-            <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, paddingTop: '0.875rem' }}>
+          <div className="rounded-xl bg-card px-4 shadow-sm">
+            <p className="pt-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Histórico
             </p>
             {record.editHistory.map((entry, i) => {
@@ -301,20 +241,17 @@ export function RecordDetailPage() {
               }
               const { label, color } = ACTION_LABELS[entry.action] ?? { label: 'Alterado', color: '#616161' }
               return (
-                <div key={i} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  padding: '0.75rem 0',
-                  borderBottom: i < record.editHistory.length - 1 ? '1px solid #f0f0f0' : 'none',
-                }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                <div
+                  key={i}
+                  className="flex items-start justify-between py-3 not-last:border-b not-last:border-border"
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color }}>
                       {label}
                     </span>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{entry.authorName || 'Técnico'}</span>
+                    <span className="text-sm font-medium">{entry.authorName || 'Técnico'}</span>
                   </div>
-                  <span style={{ fontSize: '0.78rem', color: '#9e9e9e', marginTop: 2 }}>
+                  <span className="mt-0.5 text-xs text-muted-foreground">
                     {new Date(entry.editedAt).toLocaleString('pt-BR')}
                   </span>
                 </div>
