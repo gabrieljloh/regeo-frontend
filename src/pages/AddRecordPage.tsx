@@ -62,8 +62,8 @@ export function AddRecordPage() {
         await api.uploadPhoto(created.id, data.photoBlobs[i], i)
       }
       navigate('/')
-    } catch {
-      setSubmitError('Erro ao salvar registro. Verifique a conexão e tente novamente.')
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Erro ao salvar registro. Verifique a conexão e tente novamente.')
       setSubmitting(false)
     }
   }

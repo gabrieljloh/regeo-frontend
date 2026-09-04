@@ -27,7 +27,10 @@ async function apiFetchMultipart<T>(path: string, body: FormData): Promise<T> {
     body,
     headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
   })
-  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '')
+    throw new Error(`Upload ${res.status}: ${detail.slice(0, 300)}`)
+  }
   return res.json()
 }
 

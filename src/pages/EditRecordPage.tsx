@@ -46,9 +46,9 @@ export function EditRecordPage() {
         await api.uploadPhoto(id, data.photoBlobs[i], i)
       }
       navigate(`/records/${id}`, { replace: true })
-    } catch {
+    } catch (err) {
       setSaving(false)
-      alert('Erro ao salvar. Tente novamente.')
+      alert(err instanceof Error ? err.message : 'Erro ao salvar. Tente novamente.')
     }
   }
 
