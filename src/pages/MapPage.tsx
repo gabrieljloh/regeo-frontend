@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { X, Clock, FileText, Navigation } from 'lucide-react'
 import { MapView } from '../components/map/MapView'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
@@ -108,42 +109,17 @@ export function MapPage() {
   }
 
   return (
-    <div style={{ height: '100%', position: 'relative' }}>
+    <div className="relative h-full">
       {role === 'admin' && (
-        <div style={{
-          position: 'absolute',
-          top: 12,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 10,
-          background: 'rgba(21,101,192,0.92)',
-          color: '#fff',
-          fontSize: '0.75rem',
-          fontWeight: 600,
-          padding: '6px 14px',
-          borderRadius: 999,
-          pointerEvents: 'none',
-          whiteSpace: 'nowrap',
-        }}>
+        <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary/90 px-3.5 py-1.5 text-xs font-semibold text-white">
           Clique no mapa para adicionar um registro
         </div>
       )}
 
       {role !== 'admin' && (
-        <div style={{
-          position: 'absolute',
-          bottom: 80,
-          left: 12,
-          zIndex: 10,
-          background: 'rgba(255,255,255,0.95)',
-          borderRadius: 10,
-          padding: '8px 12px',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-          minWidth: 170,
-        }}>
-          <div style={{ fontSize: '0.72rem', color: '#555', marginBottom: 6 }}>
-            Raio de busca:{' '}
-            <strong style={{ color: '#1565c0' }}>{radiusKm} km</strong>
+        <div className="absolute bottom-20 left-3 z-10 min-w-[170px] rounded-xl bg-white/95 px-3 py-2 shadow-md">
+          <div className="mb-1.5 text-xs text-foreground/70">
+            Raio de busca: <strong className="text-primary">{radiusKm} km</strong>
           </div>
           <input
             type="range"
@@ -152,15 +128,9 @@ export function MapPage() {
             step={1}
             value={radiusKm}
             onChange={(e) => setRadiusKm(Number(e.target.value))}
-            style={{ width: '100%', accentColor: '#1565c0', cursor: 'pointer' }}
+            className="w-full cursor-pointer accent-primary"
           />
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: '0.65rem',
-            color: '#999',
-            marginTop: 2,
-          }}>
+          <div className="mt-0.5 flex justify-between text-[0.65rem] text-muted-foreground">
             <span>1 km</span>
             <span>20 km</span>
           </div>
@@ -175,112 +145,56 @@ export function MapPage() {
         const isSynced = !selectedRecord.id.startsWith('local-')
         return (
           <>
-            <div
-              onClick={() => setSelectedRecord(null)}
-              style={{ position: 'absolute', inset: 0, zIndex: 19 }}
-            />
-            <div style={{
-              position: 'absolute',
-              bottom: 80,
-              left: 12,
-              right: 12,
-              zIndex: 20,
-              background: '#fff',
-              borderRadius: 20,
-              boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
-              overflow: 'hidden',
-            }}>
+            <div onClick={() => setSelectedRecord(null)} className="absolute inset-0 z-[19]" />
+            <div className="absolute inset-x-3 bottom-20 z-20 overflow-hidden rounded-2xl bg-white shadow-2xl">
               {/* Faixa de cor por tipo */}
-              <div style={{ height: 4, background: accentColor }} />
+              <div className="h-1" style={{ background: accentColor }} />
 
-              <div style={{ padding: '0.625rem 0.75rem 0.75rem' }}>
+              <div className="px-3 pb-3 pt-2.5">
                 {/* Cabeçalho */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.375rem' }}>
-                  <div style={{ flex: 1, minWidth: 0, paddingRight: '0.5rem' }}>
-                    <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div className="mb-1.5 flex items-start justify-between">
+                  <div className="min-w-0 flex-1 pr-2">
+                    <p className="truncate text-sm font-bold text-foreground">
                       {selectedRecord.address || `Válvula ${typeLabel}`}
                     </p>
-                    <p style={{ fontSize: '0.72rem', color: accentColor, fontWeight: 600, marginTop: 1 }}>
+                    <p className="mt-px text-xs font-semibold" style={{ color: accentColor }}>
                       Válvula {typeLabel}
                     </p>
                   </div>
                   <button
                     onClick={() => setSelectedRecord(null)}
-                    style={{
-                      background: '#f5f5f5',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: 24,
-                      height: 24,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      color: '#757575',
-                      fontSize: '0.7rem',
-                      flexShrink: 0,
-                    }}
+                    aria-label="Fechar"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
                   >
-                    ✕
+                    <X className="size-3.5" />
                   </button>
                 </div>
 
                 {/* Info técnica */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  marginBottom: isPending ? '0.25rem' : '0.5rem',
-                  fontSize: '0.75rem',
-                  color: '#616161',
-                }}>
+                <div className={`flex items-center gap-1.5 text-xs text-foreground/70 ${isPending ? 'mb-1' : 'mb-2'}`}>
                   <span>⌀ {selectedRecord.diameterMm} mm</span>
-                  <span style={{ color: '#bdbdbd' }}>·</span>
+                  <span className="text-muted-foreground/50">·</span>
                   <span>{materialLabel}</span>
                 </div>
 
                 {isPending && (
-                  <div style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    background: '#fff8e1',
-                    color: '#e65100',
-                    fontSize: '0.68rem',
-                    fontWeight: 600,
-                    padding: '2px 7px',
-                    borderRadius: 999,
-                    marginBottom: '0.5rem',
-                  }}>
-                    ⏳ Pendente de sincronização
+                  <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[0.68rem] font-semibold text-amber-700">
+                    <Clock className="size-3" /> Pendente de sincronização
                   </div>
                 )}
 
                 {/* Divisor */}
-                <div style={{ height: 1, background: '#f0f0f0', marginBottom: '0.5rem' }} />
+                <div className="mb-2 h-px bg-border" />
 
                 {/* Botões de ação */}
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div className="flex gap-2">
                   {isSynced && (
                     <button
                       onClick={() => { setSelectedRecord(null); navigate(`/records/${selectedRecord.id}`) }}
-                      style={{
-                        flex: 1,
-                        background: accentColor,
-                        color: '#fff',
-                        borderRadius: 10,
-                        padding: '0.5rem 0.25rem',
-                        fontWeight: 700,
-                        fontSize: '0.8rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 5,
-                      }}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-sm font-bold text-white"
+                      style={{ background: accentColor }}
                     >
-                      📋 Ver detalhes
+                      <FileText className="size-4" /> Ver detalhes
                     </button>
                   )}
                   <a
@@ -288,23 +202,9 @@ export function MapPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setSelectedRecord(null)}
-                    style={{
-                      flex: 1,
-                      background: '#f1f8e9',
-                      color: '#33691e',
-                      borderRadius: 10,
-                      padding: '0.5rem 0.25rem',
-                      fontWeight: 700,
-                      fontSize: '0.8rem',
-                      textAlign: 'center',
-                      textDecoration: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 5,
-                    }}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-lime-50 px-1 py-2 text-center text-sm font-bold text-lime-800 no-underline"
                   >
-                    🗺️ Como chegar
+                    <Navigation className="size-4" /> Como chegar
                   </a>
                 </div>
               </div>
@@ -313,22 +213,7 @@ export function MapPage() {
         )
       })()}
 
-      <p style={{
-        position: 'absolute',
-        bottom: 10,
-        left: 8,
-        margin: 0,
-        fontSize: '0.72rem',
-        fontWeight: 600,
-        color: 'rgba(0,0,0,0.65)',
-        letterSpacing: '0.01em',
-        pointerEvents: 'none',
-        userSelect: 'none',
-        zIndex: 1,
-        background: 'rgba(255,255,255,0.85)',
-        padding: '3px 8px',
-        borderRadius: 4,
-      }}>
+      <p className="pointer-events-none absolute bottom-2.5 left-2 z-[1] select-none rounded bg-white/85 px-2 py-0.5 text-xs font-semibold text-black/65">
         Desenvolvido por: Gabriel Jorge Lóh - 2026
       </p>
 

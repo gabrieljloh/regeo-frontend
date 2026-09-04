@@ -15,21 +15,13 @@ import styles from './App.module.css'
 
 function LoadingScreen() {
   return (
-    <div role="status" aria-live="polite" style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100vh',
-      background: 'linear-gradient(160deg, #e3f2fd 0%, #bbdefb 100%)',
-      gap: '1rem',
-    }}>
-      <img
-        src="/regeo-logo-login.svg"
-        alt="ReGeo"
-        style={{ width: '100%', maxWidth: 280, height: 'auto' }}
-      />
-      <span style={{ fontSize: '0.8rem', color: 'rgba(1,87,155,0.6)' }}>Carregando…</span>
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex h-screen flex-col items-center justify-center gap-4 bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)]"
+    >
+      <img src="/regeo-logo-login.svg" alt="ReGeo" className="h-auto w-full max-w-[280px]" />
+      <span className="text-sm text-[rgba(1,87,155,0.6)]">Carregando…</span>
     </div>
   )
 }
@@ -64,18 +56,13 @@ function AppLayout() {
     <div className={styles.layout}>
       <main className={styles.main}>
         {/* MapPage fica sempre montado; estado e mapa persistem entre navegações */}
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          visibility: isMapRoute ? 'visible' : 'hidden',
-          pointerEvents: isMapRoute ? 'auto' : 'none',
-        }}>
+        <div className={`absolute inset-0 ${isMapRoute ? 'visible pointer-events-auto' : 'invisible pointer-events-none'}`}>
           <MapPage />
         </div>
 
         {/* Outras rotas renderizam sobre o mapa com fundo opaco */}
         {!isMapRoute && (
-          <div style={{ position: 'absolute', inset: 0, background: '#fff', overflowY: 'auto' }}>
+          <div className="absolute inset-0 overflow-y-auto bg-white">
             <Routes>
               <Route path="/add" element={<AddRecordPage />} />
               <Route path="/list" element={<RecordListPage />} />
