@@ -13,6 +13,7 @@ interface FormData {
   accessCondition?: AccessCondition
   openingStatus?: OpeningStatus
   turnsOpen?: number
+  photoBlobs: Blob[]
 }
 
 export function EditRecordPage() {
@@ -41,6 +42,9 @@ export function EditRecordPage() {
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
       })
+      for (let i = 0; i < data.photoBlobs.length; i++) {
+        await api.uploadPhoto(id, data.photoBlobs[i], i)
+      }
       navigate(`/records/${id}`, { replace: true })
     } catch {
       setSaving(false)
