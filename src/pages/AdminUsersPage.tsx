@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { UserRole } from '../types'
 
 interface UserEntry {
@@ -62,178 +72,110 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+    <div className="min-h-screen bg-muted/40 pb-20">
       {/* Cabeçalho azul */}
-      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <div className="flex items-end justify-between bg-primary px-4 pb-6 pt-4 text-primary-foreground">
         <div>
-          <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>Usuários</h2>
-          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>Gerenciamento de acesso</p>
+          <h2 className="text-xl font-semibold text-primary-foreground">Usuários</h2>
+          <p className="mt-1 text-sm text-primary-foreground/85">Gerenciamento de acesso</p>
         </div>
         <button
           onClick={() => { setShowForm((v) => !v); setFormError(null); setFormSuccess(false) }}
-          style={{
-            background: 'rgba(255,255,255,0.2)',
-            color: '#fff',
-            border: '1px solid rgba(255,255,255,0.4)',
-            borderRadius: 8,
-            padding: '0.4rem 0.875rem',
-            fontWeight: 600,
-            fontSize: '0.82rem',
-            cursor: 'pointer',
-          }}
+          className="rounded-lg border border-white/40 bg-white/20 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/30"
         >
           {showForm ? 'Cancelar' : '+ Novo usuário'}
         </button>
       </div>
 
-      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
+      <div className="mx-auto max-w-[600px] p-4">
+        {formSuccess && (
+          <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            Usuário criado com sucesso.
+          </div>
+        )}
 
-      {formSuccess && (
-        <div style={{
-          background: '#e8f5e9',
-          color: '#1b5e20',
-          borderRadius: 8,
-          padding: '0.75rem 1rem',
-          marginBottom: '1rem',
-          fontSize: '0.875rem',
-          fontWeight: 500,
-        }}>
-          Usuário criado com sucesso.
-        </div>
-      )}
+        {showForm && (
+          <form onSubmit={handleCreate} className="mb-5 flex flex-col gap-3.5 rounded-xl bg-card p-4 shadow-md">
+            <h3 className="text-base font-semibold text-foreground">Novo usuário</h3>
 
-      {showForm && (
-        <form onSubmit={handleCreate} style={{
-          background: '#fff',
-          borderRadius: 12,
-          padding: '1rem',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
-          marginBottom: '1.25rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.875rem',
-        }}>
-          <h3 style={{ margin: 0, fontSize: '1rem', color: '#212121' }}>Novo usuário</h3>
+            {formError && (
+              <p role="alert" className="text-sm text-destructive">{formError}</p>
+            )}
 
-          {formError && (
-            <p role="alert" style={{ color: '#c62828', fontSize: '0.8rem', margin: 0 }}>{formError}</p>
-          )}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-email">E-mail</Label>
+              <Input
+                id="new-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="tecnico@empresa.com"
+              />
+            </div>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem', fontWeight: 500 }}>
-            E-mail
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="tecnico@empresa.com"
-              style={{ padding: '0.5rem', borderRadius: 6, border: '1px solid #e0e0e0', fontSize: '0.9rem' }}
-            />
-          </label>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-password">Senha provisória</Label>
+              <Input
+                id="new-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                placeholder="Mínimo 8 caracteres"
+              />
+            </div>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem', fontWeight: 500 }}>
-            Senha provisória
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              placeholder="Mínimo 8 caracteres"
-              style={{ padding: '0.5rem', borderRadius: 6, border: '1px solid #e0e0e0', fontSize: '0.9rem' }}
-            />
-          </label>
+            <div className="flex flex-col gap-1.5">
+              <Label>Perfil</Label>
+              <Select value={role} onValueChange={(v) => setRole(v as UserRole)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="technician">Técnico</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem', fontWeight: 500 }}>
-            Perfil
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
-              style={{ padding: '0.5rem', borderRadius: 6, border: '1px solid #e0e0e0', fontSize: '0.9rem' }}
-            >
-              <option value="technician">Técnico</option>
-              <option value="admin">Administrador</option>
-            </select>
-          </label>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Criando…' : 'Criar usuário'}
+            </Button>
+          </form>
+        )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{
-              background: submitting ? '#90caf9' : '#1565c0',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 8,
-              padding: '0.625rem',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              cursor: submitting ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {submitting ? 'Criando…' : 'Criar usuário'}
-          </button>
-        </form>
-      )}
-
-      {loadingUsers ? (
-        <p style={{ color: '#9e9e9e', textAlign: 'center', padding: '2rem' }}>Carregando…</p>
-      ) : users.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#9e9e9e' }}>
-          <p style={{ fontWeight: 500 }}>Nenhum usuário cadastrado</p>
-        </div>
-      ) : (
-        <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {users.map((u) => {
-            const roleStyle = ROLE_STYLE[u.role] ?? { bg: '#f5f5f5', text: '#616161' }
-            return (
-              <li key={u.id} style={{
-                background: '#fff',
-                borderRadius: 12,
-                padding: '0.875rem 1rem',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.07)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.875rem',
-              }}>
-                <div style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: '50%',
-                  background: '#e3f2fd',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  color: '#1565c0',
-                  flexShrink: 0,
-                }}>
-                  {(u.email[0] ?? '?').toUpperCase()}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontWeight: 600, fontSize: '0.9rem', color: '#212121', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {u.email}
-                  </p>
-                  <p style={{ fontSize: '0.75rem', color: '#9e9e9e', marginTop: 2 }}>
-                    Desde {new Date(u.createdAt).toLocaleDateString('pt-BR')}
-                  </p>
-                </div>
-                <span style={{
-                  background: roleStyle.bg,
-                  color: roleStyle.text,
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  padding: '3px 10px',
-                  borderRadius: 999,
-                  whiteSpace: 'nowrap',
-                }}>
-                  {ROLE_LABELS[u.role] ?? u.role}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+        {loadingUsers ? (
+          <p className="p-8 text-center text-muted-foreground">Carregando…</p>
+        ) : users.length === 0 ? (
+          <div className="px-4 py-12 text-center text-muted-foreground">
+            <p className="font-medium">Nenhum usuário cadastrado</p>
+          </div>
+        ) : (
+          <ul className="flex list-none flex-col gap-2 p-0">
+            {users.map((u) => {
+              const roleStyle = ROLE_STYLE[u.role] ?? { bg: '#f5f5f5', text: '#616161' }
+              return (
+                <li key={u.id} className="flex items-center gap-3.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {(u.email[0] ?? '?').toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{u.email}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Desde {new Date(u.createdAt).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <span
+                    className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold"
+                    style={{ background: roleStyle.bg, color: roleStyle.text }}
+                  >
+                    {ROLE_LABELS[u.role] ?? u.role}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </div>
   )

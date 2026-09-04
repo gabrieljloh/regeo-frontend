@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Download, Search } from 'lucide-react'
 import { api } from '../services/api'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { WaterRecord, ValveType, PipeMaterial, RecordStatus } from '../types'
 
 const CITY_RADIUS = 50000
@@ -37,20 +46,17 @@ const STATUS_CONFIG: Record<RecordStatus, { label: string; bg: string; color: st
   error:   { label: 'Erro',         bg: '#fce4ec', color: '#c62828', icon: '✕' },
 }
 
+const ALL = 'all'
+
 function SummaryCard({ label, value, color, icon }: { label: string; value: number; color: string; icon: string }) {
   return (
-    <div style={{
-      flex: '1 1 0',
-      background: '#fff',
-      borderRadius: 12,
-      padding: '0.875rem 0.75rem',
-      textAlign: 'center',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.07)',
-      borderTop: `3px solid ${color}`,
-    }}>
-      <div style={{ fontSize: '1.1rem', marginBottom: 2 }}>{icon}</div>
-      <div style={{ fontSize: '1.6rem', fontWeight: 700, color, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: '0.7rem', color: '#9e9e9e', marginTop: 4, fontWeight: 500 }}>{label}</div>
+    <div
+      className="flex-1 rounded-xl bg-card px-3 py-3.5 text-center shadow-sm"
+      style={{ borderTop: `3px solid ${color}` }}
+    >
+      <div className="mb-0.5 text-lg">{icon}</div>
+      <div className="text-2xl font-bold leading-tight" style={{ color }}>{value}</div>
+      <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
     </div>
   )
 }
@@ -59,14 +65,14 @@ function TypeBar({ type, count, total }: { type: string; count: number; total: n
   const pct = total > 0 ? (count / total) * 100 : 0
   const color = TYPE_COLOR[type] ?? '#9e9e9e'
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-      <span style={{ fontSize: '0.8rem', color: '#424242', fontWeight: 500, width: 80, flexShrink: 0 }}>
+    <div className="flex items-center gap-2.5">
+      <span className="w-20 shrink-0 text-sm font-medium text-foreground/80">
         {TYPE_LABELS[type] ?? type}
       </span>
-      <div style={{ flex: 1, background: '#f0f0f0', borderRadius: 999, height: 8, overflow: 'hidden' }}>
-        <div style={{ width: `${pct}%`, background: color, height: '100%', borderRadius: 999, transition: 'width 0.4s ease' }} />
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: color }} />
       </div>
-      <span style={{ fontSize: '0.8rem', fontWeight: 700, color, width: 24, textAlign: 'right' }}>{count}</span>
+      <span className="w-6 text-right text-sm font-bold" style={{ color }}>{count}</span>
     </div>
   )
 }
@@ -128,176 +134,129 @@ export function ReportsPage() {
 
   if (role !== 'admin' && geoLoading && records.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: '0.75rem', color: '#9e9e9e' }}>
-        <div style={{ fontSize: '2rem' }}>📡</div>
-        <p style={{ fontWeight: 500 }}>Aguardando localização…</p>
-        <p style={{ fontSize: '0.8rem' }}>Os registros próximos serão carregados em instantes.</p>
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+        <div className="text-3xl">📡</div>
+        <p className="font-medium">Aguardando localização…</p>
+        <p className="text-sm">Os registros próximos serão carregados em instantes.</p>
       </div>
     )
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f7fa', paddingBottom: '5rem' }}>
+    <div className="min-h-screen bg-muted/40 pb-20">
       {/* Cabeçalho azul */}
-      <div style={{ background: '#1976d2', padding: '1rem 1rem 1.5rem', color: '#fff' }}>
-        <h2 style={{ color: '#fff', fontSize: '1.2rem', margin: 0 }}>Relatórios</h2>
+      <div className="bg-primary px-4 pb-6 pt-4 text-primary-foreground">
+        <h2 className="text-xl font-semibold text-primary-foreground">Relatórios</h2>
         {records.length > 0 && (
-          <p style={{ opacity: 0.85, fontSize: '0.8rem', marginTop: 4 }}>{records.length} registros</p>
+          <p className="mt-1 text-sm text-primary-foreground/85">{records.length} registros</p>
         )}
       </div>
 
-      <div style={{ padding: '1rem', maxWidth: 600, margin: '0 auto' }}>
+      <div className="mx-auto max-w-[600px] p-4">
+        {/* Cards de resumo */}
+        <div className="mb-4 flex gap-2">
+          <SummaryCard label="Total" value={totals.total} color="#1976d2" icon="📋" />
+          <SummaryCard label="Sincronizados" value={totals.synced} color="#2e7d32" icon="✅" />
+          <SummaryCard label="Pendentes" value={totals.pending} color="#e65100" icon="⏳" />
+          {totals.error > 0 && (
+            <SummaryCard label="Com erro" value={totals.error} color="#c62828" icon="⚠️" />
+          )}
+        </div>
 
-      {/* Cards de resumo */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-        <SummaryCard label="Total" value={totals.total} color="#1976d2" icon="📋" />
-        <SummaryCard label="Sincronizados" value={totals.synced} color="#2e7d32" icon="✅" />
-        <SummaryCard label="Pendentes" value={totals.pending} color="#e65100" icon="⏳" />
-        {totals.error > 0 && (
-          <SummaryCard label="Com erro" value={totals.error} color="#c62828" icon="⚠️" />
+        {/* Distribuição por tipo */}
+        {Object.keys(byType).length > 0 && (
+          <div className="mb-4 flex flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Por tipo de válvula
+            </p>
+            {Object.entries(byType)
+              .sort(([, a], [, b]) => b - a)
+              .map(([type, count]) => (
+                <TypeBar key={type} type={type} count={count} total={totals.total} />
+              ))}
+          </div>
         )}
-      </div>
 
-      {/* Distribuição por tipo */}
-      {Object.keys(byType).length > 0 && (
-        <div style={{
-          background: '#fff',
-          borderRadius: 12,
-          padding: '0.875rem 1rem',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-          marginBottom: '1rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.625rem',
-        }}>
-          <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-            Por tipo de válvula
-          </p>
-          {Object.entries(byType)
-            .sort(([, a], [, b]) => b - a)
-            .map(([type, count]) => (
-              <TypeBar key={type} type={type} count={count} total={totals.total} />
-            ))}
+        {/* Filtros + exportar */}
+        <div className="mb-4 flex flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Filtrar</p>
+          <div className="flex flex-wrap gap-2">
+            <Select value={filterType || ALL} onValueChange={(v) => setFilterType(v === ALL ? '' : (v as ValveType))}>
+              <SelectTrigger aria-label="Filtrar por tipo" className="min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Todos os tipos</SelectItem>
+                <SelectItem value="gate">Gaveta</SelectItem>
+                <SelectItem value="butterfly">Borboleta</SelectItem>
+                <SelectItem value="ball">Esfera</SelectItem>
+                <SelectItem value="check">Retenção</SelectItem>
+                <SelectItem value="other">Outro</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterMaterial || ALL} onValueChange={(v) => setFilterMaterial(v === ALL ? '' : (v as PipeMaterial))}>
+              <SelectTrigger aria-label="Filtrar por material da rede" className="min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Todos os materiais</SelectItem>
+                <SelectItem value="pvc">PVC</SelectItem>
+                <SelectItem value="ferro_fundido">Ferro Fundido</SelectItem>
+                <SelectItem value="amianto">Amianto</SelectItem>
+                <SelectItem value="pead">PEAD</SelectItem>
+                <SelectItem value="other">Outro</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button onClick={exportCSV} className="w-full">
+            <Download className="size-4" /> Exportar CSV ({filtered.length})
+          </Button>
         </div>
-      )}
 
-      {/* Filtros + exportar */}
-      <div style={{
-        background: '#fff',
-        borderRadius: 12,
-        padding: '0.875rem 1rem',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-        marginBottom: '1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.625rem',
-      }}>
-        <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#9e9e9e', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-          Filtrar
-        </p>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <select
-            aria-label="Filtrar por tipo"
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value as ValveType | '')}
-            style={{ flex: 1, minWidth: 120, fontSize: '0.85rem', borderRadius: 8 }}
-          >
-            <option value="">Todos os tipos</option>
-            <option value="gate">Gaveta</option>
-            <option value="butterfly">Borboleta</option>
-            <option value="ball">Esfera</option>
-            <option value="check">Retenção</option>
-            <option value="other">Outro</option>
-          </select>
-          <select
-            aria-label="Filtrar por material da rede"
-            value={filterMaterial}
-            onChange={(e) => setFilterMaterial(e.target.value as PipeMaterial | '')}
-            style={{ flex: 1, minWidth: 120, fontSize: '0.85rem', borderRadius: 8 }}
-          >
-            <option value="">Todos os materiais</option>
-            <option value="pvc">PVC</option>
-            <option value="ferro_fundido">Ferro Fundido</option>
-            <option value="amianto">Amianto</option>
-            <option value="pead">PEAD</option>
-            <option value="other">Outro</option>
-          </select>
-        </div>
-        <button
-          onClick={exportCSV}
-          style={{ borderRadius: 8, fontSize: '0.875rem', padding: '0.6rem', background: '#1976d2' }}
-        >
-          Exportar CSV ({filtered.length})
-        </button>
-      </div>
-
-      {/* Lista */}
-      {filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#9e9e9e' }}>
-          <div style={{ fontSize: '2rem', marginBottom: 8 }}>🔍</div>
-          <p style={{ fontWeight: 500 }}>Nenhum registro encontrado</p>
-        </div>
-      ) : (
-        <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {filtered.map((r) => {
-            const status = STATUS_CONFIG[r.status]
-            return (
-              <li
-                key={r.id}
-                style={{
-                  background: '#fff',
-                  borderRadius: 12,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-                  borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}`,
-                }}
-              >
-                <Link
-                  to={`/records/${r.id}`}
-                  style={{
-                    display: 'flex',
-                    padding: '0.875rem',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    cursor: 'pointer',
-                  }}
+        {/* Lista */}
+        {filtered.length === 0 ? (
+          <div className="px-4 py-8 text-center text-muted-foreground">
+            <Search className="mx-auto mb-2 size-8" />
+            <p className="font-medium">Nenhum registro encontrado</p>
+          </div>
+        ) : (
+          <ul className="flex list-none flex-col gap-2 p-0">
+            {filtered.map((r) => {
+              const status = STATUS_CONFIG[r.status]
+              return (
+                <li
+                  key={r.id}
+                  className="rounded-xl bg-card shadow-sm"
+                  style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
                 >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                  <span style={{ fontWeight: 600, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
-                  </span>
-                  {r.address && (
-                    <span style={{ fontSize: '0.78rem', color: '#757575' }}>
-                      Válvula {TYPE_LABELS[r.type] ?? r.type}
+                  <Link
+                    to={`/records/${r.id}`}
+                    className="flex items-center justify-between gap-3 p-3.5 text-inherit no-underline"
+                  >
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <span className="truncate text-sm font-semibold">
+                        {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
+                      </span>
+                      {r.address && (
+                        <span className="text-xs text-muted-foreground">
+                          Válvula {TYPE_LABELS[r.type] ?? r.type}
+                        </span>
+                      )}
+                      <span className="text-sm text-foreground/70">
+                        Diâmetro da rede: {r.diameterMm} mm · {MATERIAL_LABELS[r.material] ?? r.material}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(r.createdAt).toLocaleDateString('pt-BR')} · {r.authorName || '—'}
+                      </span>
+                    </div>
+                    <span
+                      className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      style={{ background: status.bg, color: status.color }}
+                    >
+                      {status.icon} {status.label}
                     </span>
-                  )}
-                  <span style={{ fontSize: '0.8rem', color: '#616161' }}>
-                    Diâmetro da rede: {r.diameterMm} mm · {MATERIAL_LABELS[r.material] ?? r.material}
-                  </span>
-                  <span style={{ fontSize: '0.75rem', color: '#9e9e9e' }}>
-                    {new Date(r.createdAt).toLocaleDateString('pt-BR')} · {r.authorName || '—'}
-                  </span>
-                </div>
-                <span style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 600,
-                  padding: '3px 10px',
-                  borderRadius: 999,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  background: status.bg,
-                  color: status.color,
-                }}>
-                  {status.icon} {status.label}
-                </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </div>
   )
