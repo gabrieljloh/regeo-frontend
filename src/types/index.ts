@@ -39,5 +39,12 @@ export interface WaterRecord {
 
 export interface PendingRecord extends Omit<WaterRecord, 'id'> {
   localId?: number
+  // Chave de sincronização globalmente única (idempotência no backend).
+  // Evita colisão do contador local entre dispositivos/resets do IndexedDB.
+  uuid?: string
+  // Blob só existe em memória (fluxo admin/imediato). NÃO é persistido no
+  // IndexedDB porque o WebKit (iOS) corrompe Blobs guardados em IDB.
   photoBlobs: Blob[]
+  // Bytes da foto para persistência offline — ArrayBuffer é confiável no iOS.
+  photoData?: { buffer: ArrayBuffer; type: string }[]
 }

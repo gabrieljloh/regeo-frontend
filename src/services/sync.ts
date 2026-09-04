@@ -5,6 +5,10 @@ export async function syncPendingRecords() {
   const pending = await db.pendingRecords.where('status').anyOf(['pending', 'error']).toArray()
   if (!pending.length) return
 
+  // Chave de idempotência enviada ao backend: UUID global quando existir,
+  // com fallback para o contador local (registros antigos sem uuid).
+  const syncKey = (record: (typeof pending)[number]) => record.uuid ?? String(record.localId)
+
   const records = pending.map((record) => ({
     latitude: record.latitude,
     longitude: record.longitude,
@@ -16,7 +20,7 @@ export async function syncPendingRecords() {
     accessCondition: record.accessCondition,
     openingStatus: record.openingStatus,
     turnsOpen: record.turnsOpen,
-    localId: String(record.localId),
+    localId: syncKey(record),
   }))
 
   let result
@@ -37,21 +41,23 @@ export async function syncPendingRecords() {
 
   let firstError: unknown = null
   for (const record of pending) {
-    const serverId = serverIdByLocalId.get(String(record.localId))
+    const serverId = serverIdByLocalId.get(syncKey(record))
     if (!serverId) {
-      // Backend não retornou o id do servidor para este localId
+      // Backend não retornou o id do servidor para esta chave
       await db.pendingRecords.update(record.localId!, { status: 'error' })
-      firstError ??= new Error(`Registro localId=${record.localId} não retornou id do servidor (resposta do /sync/batch inesperada)`)
+      firstError ??= new Error(`Registro ${syncKey(record)} não retornou id do servidor (resposta do /sync/batch inesperada)`)
       continue
     }
     try {
-      // Sobe cada foto e remove da fila local assim que confirmada, tornando
-      // o reenvio idempotente: se cair no meio, o retry sobe só o que faltou.
-      let remaining = record.photoBlobs ?? []
-      for (let i = 0; i < (record.photoBlobs?.length ?? 0); i++) {
-        await api.uploadPhoto(serverId, record.photoBlobs[i], i)
+      // Reconstrói o Blob a partir do ArrayBuffer persistido e sobe cada foto,
+      // removendo da fila local assim que confirmada (reenvio idempotente).
+      const photos = record.photoData ?? []
+      let remaining = photos
+      for (let i = 0; i < photos.length; i++) {
+        const blob = new Blob([photos[i].buffer], { type: photos[i].type })
+        await api.uploadPhoto(serverId, blob, i)
         remaining = remaining.slice(1)
-        await db.pendingRecords.update(record.localId!, { photoBlobs: remaining })
+        await db.pendingRecords.update(record.localId!, { photoData: remaining })
       }
       await db.pendingRecords.delete(record.localId!)
     } catch (err) {

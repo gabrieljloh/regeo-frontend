@@ -73,8 +73,16 @@ export function AddRecordPage() {
     setSubmitError(null)
     try {
       const { data: { user } } = await supabase.auth.getUser()
+      // Converte os Blobs para ArrayBuffer: Blob guardado no IndexedDB corrompe
+      // no iOS (WebKit). O buffer é reconstruído em Blob na hora do sync.
+      const photoData = await Promise.all(
+        data.photoBlobs.map(async (b) => ({ buffer: await b.arrayBuffer(), type: b.type || 'image/jpeg' })),
+      )
       await db.pendingRecords.add({
         ...data,
+        photoBlobs: [],
+        photoData,
+        uuid: crypto.randomUUID(),
         status: 'pending',
         authorId: user?.id ?? '',
         authorName: user?.email ?? '',
