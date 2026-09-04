@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../services/supabase'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card } from '@/components/ui/card'
 
 function translateError(msg: string): string {
   if (msg.toLowerCase().includes('invalid login credentials')) return 'E-mail ou senha incorretos.'
@@ -27,96 +31,65 @@ export function LoginPage() {
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      position: 'relative',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1.5rem 1rem',
-      background: 'linear-gradient(160deg, #e3f2fd 0%, #bbdefb 100%)',
-    }}>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)] px-4 py-6">
       {/* Identidade do app */}
-      <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+      <div className="mb-6 text-center">
         <img
           src="/regeo-logo-login.svg"
           alt="ReGeo — Registros de rede de água"
-          style={{ width: '100%', maxWidth: 320, height: 'auto' }}
+          className="h-auto w-full max-w-[320px]"
         />
       </div>
 
       {/* Formulário */}
-      <form
-        onSubmit={handleLogin}
-        style={{
-          width: '100%',
-          maxWidth: 360,
-          background: '#fff',
-          borderRadius: 20,
-          padding: '1.5rem',
-          boxShadow: '0 2px 16px rgba(0,0,0,0.08)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-        }}
-      >
-        <p style={{ fontWeight: 700, fontSize: '1rem', color: '#212121', margin: 0 }}>Entrar</p>
+      <Card className="w-full max-w-[360px] gap-4 rounded-3xl p-6 shadow-lg">
+        <form onSubmit={handleLogin} className="flex flex-col gap-4">
+          <p className="text-base font-bold text-foreground">Entrar</p>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem' }}>
-          E-mail
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-            spellCheck={false}
-            placeholder="seu@email.com"
-          />
-        </label>
-
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem' }}>
-          Senha
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-            placeholder="••••••••"
-          />
-        </label>
-
-        {error && (
-          <div role="alert" aria-live="polite" style={{
-            background: '#fdecea',
-            color: '#c62828',
-            fontSize: '0.82rem',
-            padding: '0.5rem 0.75rem',
-            borderRadius: 8,
-            borderLeft: '3px solid #c62828',
-          }}>
-            {error}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email">E-mail</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+              spellCheck={false}
+              placeholder="seu@email.com"
+            />
           </div>
-        )}
 
-        <button type="submit" disabled={loading} style={{ marginTop: '0.25rem' }}>
-          {loading ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="password">Senha</Label>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              placeholder="••••••••"
+            />
+          </div>
 
-      <p style={{
-        position: 'absolute',
-        bottom: '1rem',
-        left: '1rem',
-        margin: 0,
-        fontSize: '0.75rem',
-        fontWeight: 600,
-        color: 'rgba(1,87,155,0.75)',
-        letterSpacing: '0.02em',
-        userSelect: 'none',
-      }}>
+          {error && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="rounded-lg border-l-[3px] border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
+
+          <Button type="submit" disabled={loading} className="mt-1 w-full">
+            {loading ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+      </Card>
+
+      <p className="absolute bottom-4 left-4 m-0 select-none text-xs font-semibold tracking-wide text-[rgba(1,87,155,0.75)]">
         Desenvolvido por: Gabriel Jorge Lóh - 2026
       </p>
     </div>
