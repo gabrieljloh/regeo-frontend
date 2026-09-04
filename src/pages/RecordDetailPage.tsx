@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MiniMap } from '../components/map/MiniMap'
+import { PhotoLightbox } from '../components/record/PhotoLightbox'
 import { api } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import type { WaterRecord } from '../types'
@@ -61,16 +62,9 @@ export function RecordDetailPage() {
   const [error, setError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [openPhoto, setOpenPhoto] = useState<string | null>(null)
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
   const navigate = useNavigate()
   const { session, role } = useAuth()
-
-  useEffect(() => {
-    if (!openPhoto) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenPhoto(null) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [openPhoto])
 
   useEffect(() => {
     if (!id) return
@@ -236,11 +230,11 @@ export function RecordDetailPage() {
                   alt={`Foto ${i + 1}`}
                   width={140}
                   height={140}
-                  onClick={() => setOpenPhoto(url)}
+                  onClick={() => setOpenIndex(i)}
                   role="button"
                   tabIndex={0}
                   aria-label={`Ampliar foto ${i + 1}`}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenPhoto(url) } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenIndex(i) } }}
                   style={{ height: 140, width: 140, objectFit: 'cover', borderRadius: 10, flexShrink: 0, cursor: 'pointer' }}
                 />
               ))}
@@ -330,51 +324,13 @@ export function RecordDetailPage() {
         )}
       </div>
 
-      {/* Lightbox: foto ampliada em tela cheia */}
-      {openPhoto && (
-        <div
-          onClick={() => setOpenPhoto(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Foto ampliada"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.92)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 3000,
-            padding: '1rem',
-          }}
-        >
-          <button
-            onClick={() => setOpenPhoto(null)}
-            aria-label="Fechar"
-            style={{
-              position: 'absolute',
-              top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-              right: 16,
-              background: 'rgba(255,255,255,0.18)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '50%',
-              width: 40,
-              height: 40,
-              fontSize: '1.5rem',
-              lineHeight: 1,
-              cursor: 'pointer',
-            }}
-          >
-            ×
-          </button>
-          <img
-            src={openPhoto}
-            alt="Foto ampliada"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8 }}
-          />
-        </div>
+      {/* Lightbox: foto ampliada em tela cheia, com navegação e zoom */}
+      {openIndex !== null && (
+        <PhotoLightbox
+          photos={record.photos}
+          initialIndex={openIndex}
+          onClose={() => setOpenIndex(null)}
+        />
       )}
     </div>
   )
