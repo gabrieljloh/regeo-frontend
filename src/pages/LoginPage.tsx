@@ -31,7 +31,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)] px-4 py-6">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)] px-4 py-6">
       {/* Identidade do app */}
       <div className="mb-6 text-center">
         <img

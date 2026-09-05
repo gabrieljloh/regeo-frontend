@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { LocateFixed } from 'lucide-react'
 import type { WaterRecord } from '../../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -200,10 +201,10 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 20,
+            color: '#1976d2',
           }}
         >
-          📍
+          <LocateFixed size={20} />
         </button>
       )}
     </div>

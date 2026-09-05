@@ -162,7 +162,7 @@ export function AdminUsersPage() {
   const inactiveUsers = users.filter((u) => !u.active)
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-20">
+    <div className="min-h-dvh bg-muted/40 pb-20">
       {/* Cabeçalho azul */}
       <div className="flex items-end justify-between bg-primary px-4 pb-6 pt-4 text-primary-foreground">
         <div>

@@ -18,7 +18,7 @@ function LoadingScreen() {
     <div
       role="status"
       aria-live="polite"
-      className="flex h-screen flex-col items-center justify-center gap-4 bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)]"
+      className="flex h-dvh flex-col items-center justify-center gap-4 bg-[linear-gradient(160deg,#e3f2fd_0%,#bbdefb_100%)]"
     >
       <img src="/regeo-logo-login.svg" alt="ReGeo" className="h-auto w-full max-w-[280px]" />
       <span className="text-sm text-[rgba(1,87,155,0.6)]">Carregando…</span>

@@ -132,7 +132,7 @@ export function RecordListPage() {
   const hasContent = records.length > 0 || localRecords.length > 0
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-20">
+    <div className="min-h-dvh bg-muted/40 pb-20">
       {/* Cabeçalho azul */}
       <div className="bg-primary px-4 pb-6 pt-4 text-primary-foreground">
         <h2 className="text-xl font-semibold text-primary-foreground">
