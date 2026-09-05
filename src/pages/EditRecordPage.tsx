@@ -4,6 +4,16 @@ import { X } from 'lucide-react'
 import { RecordForm } from '../components/record/RecordForm'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useAuth } from '../contexts/AuthContext'
+import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { api } from '../services/api'
 import type { WaterRecord, ValveType, PipeMaterial, AccessCondition, OpeningStatus } from '../types'
 
@@ -116,34 +126,13 @@ export function EditRecordPage() {
               {photos.map((p) => (
                 <div key={p.id} className="relative size-[100px] shrink-0">
                   <img src={p.publicUrl} alt="Foto do registro" className="size-full rounded-lg object-cover" />
-                  {confirmId === p.id ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-black/70 text-white">
-                      <span className="text-xs font-medium">Remover?</span>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleRemovePhoto(p.id)}
-                          disabled={removingId === p.id}
-                          className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold disabled:opacity-60"
-                        >
-                          {removingId === p.id ? '…' : 'Sim'}
-                        </button>
-                        <button
-                          onClick={() => setConfirmId(null)}
-                          className="rounded bg-white/25 px-2 py-0.5 text-xs font-semibold"
-                        >
-                          Não
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setConfirmId(p.id)}
-                      aria-label="Remover foto"
-                      className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-red-600"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => setConfirmId(p.id)}
+                    aria-label="Remover foto"
+                    className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-red-600"
+                  >
+                    <X className="size-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -166,6 +155,27 @@ export function EditRecordPage() {
           disabled={saving}
         />
       </div>
+
+      <AlertDialog open={confirmId !== null} onOpenChange={(open) => { if (!open) setConfirmId(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover esta foto?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A foto será excluída permanentemente do registro. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removingId !== null}>Cancelar</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={removingId !== null}
+              onClick={() => { if (confirmId) handleRemovePhoto(confirmId) }}
+            >
+              {removingId ? 'Removendo…' : 'Remover'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
