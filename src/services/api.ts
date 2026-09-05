@@ -101,12 +101,20 @@ function toDetailRecord(raw: any): WaterRecord {
     authorId: raw.authorId ?? raw.author_id,
     authorName: raw.author?.name ?? '',
     photos: (raw.photos ?? []).map((p: any) => p.publicUrl ?? p.public_url ?? '').filter(Boolean),
-    editHistory: (raw.history ?? []).map((h: any) => ({
-      authorId: h.authorId ?? h.author_id,
-      authorName: h.author?.name ?? '',
-      editedAt: h.createdAt ?? h.created_at,
-      action: h.action ?? 'updated',
-    })),
+    editHistory: (raw.history ?? [])
+      .map((h: any) => ({
+        authorId: h.authorId ?? h.author_id,
+        authorName: h.author?.name ?? '',
+        editedAt: h.createdAt ?? h.created_at,
+        action: h.action ?? 'updated',
+      }))
+      // Mais recente primeiro (o backend não garante ordem). Datas inválidas
+      // (NaN) caem para o fim de forma estável.
+      .sort((a: { editedAt: string }, b: { editedAt: string }) => {
+        const ta = new Date(a.editedAt).getTime()
+        const tb = new Date(b.editedAt).getTime()
+        return (isNaN(tb) ? -Infinity : tb) - (isNaN(ta) ? -Infinity : ta)
+      }),
   }
 }
 

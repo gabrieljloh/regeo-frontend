@@ -176,6 +176,31 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     await expect(page.getByText('Totalmente fechada')).toBeVisible()
     await expect(page.getByText(/volta/)).not.toBeVisible()
   })
+
+  test('histórico é exibido do mais recente para o mais antigo', async ({ page }) => {
+    // Entradas propositalmente fora de ordem no mock (backend não garante ordem)
+    mockRecordDetail(page, {
+      history: [
+        { action: 'created', createdAt: '2026-09-01T09:00:00Z', author: { name: 'A' } },
+        { action: 'photo_added', createdAt: '2026-09-05T10:05:00Z', author: { name: 'C' } },
+        { action: 'updated', createdAt: '2026-09-03T14:20:00Z', author: { name: 'B' } },
+      ],
+    })
+
+    await page.goto('/records/test-record-id')
+
+    const foto = page.getByText('Foto adicionada', { exact: true })
+    const editado = page.getByText('Editado', { exact: true })
+    const criado = page.getByText('Criado', { exact: true })
+    await expect(foto).toBeVisible()
+
+    // Ordem vertical: Foto adicionada (05) → Editado (03) → Criado (01)
+    const yFoto = (await foto.boundingBox())!.y
+    const yEditado = (await editado.boundingBox())!.y
+    const yCriado = (await criado.boundingBox())!.y
+    expect(yFoto).toBeLessThan(yEditado)
+    expect(yEditado).toBeLessThan(yCriado)
+  })
 })
 
 // ─── Tela de edição — pré-preenchimento ──────────────────────────────────────
