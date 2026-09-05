@@ -195,6 +195,9 @@ export const api = {
   deleteUser: (id: string) =>
     apiFetch<void>(`/admin/users/${id}`, { method: 'DELETE' }),
 
+  reactivateUser: (id: string) =>
+    apiFetch<{ id: string }>(`/admin/users/${id}/reactivate`, { method: 'PATCH' }),
+
   updateMyProfile: (name: string) =>
     apiFetch<{ id: string; name: string }>('/auth/me', { method: 'PATCH', body: JSON.stringify({ name }) }),
 }

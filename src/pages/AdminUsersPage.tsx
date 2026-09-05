@@ -71,9 +71,11 @@ export function AdminUsersPage() {
   const [editRole, setEditRole] = useState<UserRole>('technician')
   const [editSaving, setEditSaving] = useState(false)
 
-  // Desativação
+  // Desativação / reativação
   const [deleteTarget, setDeleteTarget] = useState<UserEntry | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [reactivatingId, setReactivatingId] = useState<string | null>(null)
+  const [showInactive, setShowInactive] = useState(false)
 
   function loadUsers() {
     setLoadingUsers(true)
@@ -114,15 +116,31 @@ export function AdminUsersPage() {
 
   async function handleSaveEdit() {
     if (!editUser) return
+    const isSelf = editUser.id === currentUserId
     setEditSaving(true)
     try {
-      await api.updateUser(editUser.id, { name: editName, role: editRole })
-      setUsers((prev) => prev.map((u) => (u.id === editUser.id ? { ...u, name: editName, role: editRole } : u)))
+      // Não envia role ao editar a própria conta (evita auto-rebaixamento)
+      await api.updateUser(editUser.id, isSelf ? { name: editName } : { name: editName, role: editRole })
+      setUsers((prev) =>
+        prev.map((u) => (u.id === editUser.id ? { ...u, name: editName, role: isSelf ? u.role : editRole } : u)),
+      )
       setEditUser(null)
     } catch {
       alert('Erro ao salvar. Tente novamente.')
     } finally {
       setEditSaving(false)
+    }
+  }
+
+  async function handleReactivate(u: UserEntry) {
+    setReactivatingId(u.id)
+    try {
+      await api.reactivateUser(u.id)
+      setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, active: true } : x)))
+    } catch {
+      alert('Erro ao reativar usuário. Tente novamente.')
+    } finally {
+      setReactivatingId(null)
     }
   }
 
@@ -139,6 +157,9 @@ export function AdminUsersPage() {
       setDeleting(false)
     }
   }
+
+  const activeUsers = users.filter((u) => u.active)
+  const inactiveUsers = users.filter((u) => !u.active)
 
   return (
     <div className="min-h-screen bg-muted/40 pb-20">
@@ -227,13 +248,13 @@ export function AdminUsersPage() {
 
         {loadingUsers ? (
           <p className="p-8 text-center text-muted-foreground">Carregando…</p>
-        ) : users.length === 0 ? (
+        ) : activeUsers.length === 0 ? (
           <div className="px-4 py-12 text-center text-muted-foreground">
-            <p className="font-medium">Nenhum usuário cadastrado</p>
+            <p className="font-medium">Nenhum usuário ativo</p>
           </div>
         ) : (
           <ul className="flex list-none flex-col gap-2 p-0">
-            {users.map((u) => {
+            {activeUsers.map((u) => {
               const roleStyle = ROLE_STYLE[u.role] ?? { bg: '#f5f5f5', text: '#616161' }
               const isSelf = u.id === currentUserId
               return (
@@ -272,6 +293,39 @@ export function AdminUsersPage() {
             })}
           </ul>
         )}
+
+        {/* Usuários inativos (desativados) */}
+        {inactiveUsers.length > 0 && (
+          <div className="mt-4">
+            <button
+              onClick={() => setShowInactive((v) => !v)}
+              className="text-sm font-medium text-muted-foreground underline-offset-2 hover:underline"
+            >
+              {showInactive ? 'Ocultar' : 'Mostrar'} inativos ({inactiveUsers.length})
+            </button>
+            {showInactive && (
+              <ul className="mt-2 flex list-none flex-col gap-2 p-0">
+                {inactiveUsers.map((u) => (
+                  <li key={u.id} className="flex items-center gap-3.5 rounded-xl bg-card px-4 py-3.5 opacity-70 shadow-sm">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground">
+                      {(u.name?.trim()[0] ?? u.email[0] ?? '?').toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                      <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+                      Inativo
+                    </span>
+                    <Button size="sm" variant="outline" onClick={() => handleReactivate(u)} disabled={reactivatingId === u.id}>
+                      {reactivatingId === u.id ? '…' : 'Reativar'}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Modal de edição */}
@@ -288,13 +342,20 @@ export function AdminUsersPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Perfil</Label>
-              <Select value={editRole} onValueChange={(v) => setEditRole(v as UserRole)}>
+              <Select
+                value={editRole}
+                onValueChange={(v) => setEditRole(v as UserRole)}
+                disabled={editUser?.id === currentUserId}
+              >
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="technician">Técnico</SelectItem>
                   <SelectItem value="admin">Administrador</SelectItem>
                 </SelectContent>
               </Select>
+              {editUser?.id === currentUserId && (
+                <span className="text-xs text-muted-foreground">Você não pode alterar o próprio perfil.</span>
+              )}
             </div>
           </div>
           <DialogFooter>
