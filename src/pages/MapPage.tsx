@@ -151,21 +151,38 @@ export function MapPage() {
             {/* Bottom sheet */}
             <div className="absolute inset-x-0 bottom-0 z-20 animate-in fade-in slide-in-from-bottom-8 duration-200">
               <div className="mx-auto max-w-[600px] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
-                {/* Alça */}
-                <div className="flex justify-center pt-2.5">
-                  <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
-                </div>
+                {selectedRecord.photos[0] ? (
+                  /* Banner com a foto */
+                  <div className="relative">
+                    <img
+                      src={selectedRecord.photos[0]}
+                      alt="Foto do registro"
+                      className="h-44 w-full object-cover"
+                    />
+                    <div className="absolute inset-x-0 top-2 flex justify-center">
+                      <div className="h-1 w-10 rounded-full bg-white/70" />
+                    </div>
+                    <button
+                      onClick={() => setSelectedRecord(null)}
+                      aria-label="Fechar"
+                      className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/60"
+                    >
+                      <X className="size-4" />
+                    </button>
+                    {/* Faixa de cor por tipo na base da imagem */}
+                    <div className="absolute inset-x-0 bottom-0 h-1" style={{ background: accentColor }} />
+                  </div>
+                ) : (
+                  /* Alça (sem foto) */
+                  <div className="flex justify-center pt-2.5">
+                    <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
+                  </div>
+                )}
 
-                <div className="px-4 pb-4 pt-2.5">
+                <div className="px-4 pb-4 pt-3">
                   {/* Cabeçalho */}
                   <div className="flex items-start gap-3">
-                    {selectedRecord.photos[0] ? (
-                      <img
-                        src={selectedRecord.photos[0]}
-                        alt="Miniatura do registro"
-                        className="size-12 shrink-0 rounded-xl object-cover"
-                      />
-                    ) : (
+                    {!selectedRecord.photos[0] && (
                       <div
                         className="flex size-12 shrink-0 items-center justify-center rounded-xl"
                         style={{ background: accentColor + '18' }}
@@ -184,13 +201,15 @@ export function MapPage() {
                         Válvula {typeLabel}
                       </p>
                     </div>
-                    <button
-                      onClick={() => setSelectedRecord(null)}
-                      aria-label="Fechar"
-                      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted-foreground/20"
-                    >
-                      <X className="size-4" />
-                    </button>
+                    {!selectedRecord.photos[0] && (
+                      <button
+                        onClick={() => setSelectedRecord(null)}
+                        aria-label="Fechar"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted-foreground/20"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    )}
                   </div>
 
                   {/* Chips de info */}
