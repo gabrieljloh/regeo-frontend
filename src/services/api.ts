@@ -184,8 +184,17 @@ export const api = {
     apiFetch<void>(`/records/${recordId}/photos/${photoId}`, { method: 'DELETE' }),
 
   listUsers: () =>
-    apiFetch<{ id: string; email: string; role: string; createdAt: string }[]>('/admin/users'),
+    apiFetch<{ id: string; name: string; email: string; role: string; active: boolean; createdAt: string }[]>('/admin/users'),
 
-  createUser: (body: { email: string; password: string; role: 'admin' | 'technician' }) =>
+  createUser: (body: { name: string; email: string; password: string; role: 'admin' | 'technician' }) =>
     apiFetch<{ id: string }>('/admin/users', { method: 'POST', body: JSON.stringify(body) }),
+
+  updateUser: (id: string, body: { name?: string; role?: 'admin' | 'technician' }) =>
+    apiFetch<{ id: string }>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
+  deleteUser: (id: string) =>
+    apiFetch<void>(`/admin/users/${id}`, { method: 'DELETE' }),
+
+  updateMyProfile: (name: string) =>
+    apiFetch<{ id: string; name: string }>('/auth/me', { method: 'PATCH', body: JSON.stringify({ name }) }),
 }

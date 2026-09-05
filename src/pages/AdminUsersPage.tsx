@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { api } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,12 +12,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import type { UserRole } from '../types'
 
 interface UserEntry {
   id: string
+  name: string
   email: string
   role: string
+  active: boolean
   createdAt: string
 }
 
@@ -30,16 +50,30 @@ const ROLE_STYLE: Record<string, { bg: string; text: string }> = {
 }
 
 export function AdminUsersPage() {
+  const { session } = useAuth()
+  const currentUserId = session?.user?.id
   const [users, setUsers] = useState<UserEntry[]>([])
   const [loadingUsers, setLoadingUsers] = useState(true)
   const [showForm, setShowForm] = useState(false)
 
+  // Cadastro
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('technician')
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState(false)
+
+  // Edição
+  const [editUser, setEditUser] = useState<UserEntry | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editRole, setEditRole] = useState<UserRole>('technician')
+  const [editSaving, setEditSaving] = useState(false)
+
+  // Desativação
+  const [deleteTarget, setDeleteTarget] = useState<UserEntry | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   function loadUsers() {
     setLoadingUsers(true)
@@ -57,8 +91,9 @@ export function AdminUsersPage() {
     setFormError(null)
     setFormSuccess(false)
     try {
-      await api.createUser({ email, password, role })
+      await api.createUser({ name, email, password, role })
       setFormSuccess(true)
+      setName('')
       setEmail('')
       setPassword('')
       setRole('technician')
@@ -68,6 +103,40 @@ export function AdminUsersPage() {
       setFormError('Erro ao criar usuário. Verifique os dados e tente novamente.')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  function openEdit(u: UserEntry) {
+    setEditUser(u)
+    setEditName(u.name)
+    setEditRole((u.role as UserRole) ?? 'technician')
+  }
+
+  async function handleSaveEdit() {
+    if (!editUser) return
+    setEditSaving(true)
+    try {
+      await api.updateUser(editUser.id, { name: editName, role: editRole })
+      setUsers((prev) => prev.map((u) => (u.id === editUser.id ? { ...u, name: editName, role: editRole } : u)))
+      setEditUser(null)
+    } catch {
+      alert('Erro ao salvar. Tente novamente.')
+    } finally {
+      setEditSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await api.deleteUser(deleteTarget.id)
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id))
+      setDeleteTarget(null)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erro ao desativar usuário.')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -103,6 +172,18 @@ export function AdminUsersPage() {
             )}
 
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-name">Nome</Label>
+              <Input
+                id="new-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                placeholder="Nome completo"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-email">E-mail</Label>
               <Input
                 id="new-email"
@@ -115,7 +196,7 @@ export function AdminUsersPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="new-password">Senha provisória</Label>
+              <Label htmlFor="new-password">Senha</Label>
               <Input
                 id="new-password"
                 type="password"
@@ -154,29 +235,95 @@ export function AdminUsersPage() {
           <ul className="flex list-none flex-col gap-2 p-0">
             {users.map((u) => {
               const roleStyle = ROLE_STYLE[u.role] ?? { bg: '#f5f5f5', text: '#616161' }
+              const isSelf = u.id === currentUserId
               return (
                 <li key={u.id} className="flex items-center gap-3.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                    {(u.email[0] ?? '?').toUpperCase()}
+                    {(u.name?.trim()[0] ?? u.email[0] ?? '?').toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">{u.email}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Desde {new Date(u.createdAt).toLocaleDateString('pt-BR')}
-                    </p>
+                    <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                   </div>
                   <span
-                    className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold"
+                    className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold sm:inline"
                     style={{ background: roleStyle.bg, color: roleStyle.text }}
                   >
                     {ROLE_LABELS[u.role] ?? u.role}
                   </span>
+                  <button
+                    onClick={() => openEdit(u)}
+                    aria-label="Editar usuário"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <Pencil className="size-4" />
+                  </button>
+                  {!isSelf && (
+                    <button
+                      onClick={() => setDeleteTarget(u)}
+                      aria-label="Desativar usuário"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-500"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
                 </li>
               )
             })}
           </ul>
         )}
       </div>
+
+      {/* Modal de edição */}
+      <Dialog open={editUser !== null} onOpenChange={(open) => { if (!open) setEditUser(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar usuário</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3.5 py-2">
+            <p className="text-sm text-muted-foreground">{editUser?.email}</p>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-name">Nome</Label>
+              <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Perfil</Label>
+              <Select value={editRole} onValueChange={(v) => setEditRole(v as UserRole)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="technician">Técnico</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditUser(null)} disabled={editSaving}>Cancelar</Button>
+            <Button onClick={handleSaveEdit} disabled={editSaving || !editName.trim()}>
+              {editSaving ? 'Salvando…' : 'Salvar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmação de desativação */}
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desativar {deleteTarget?.name || deleteTarget?.email}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O usuário perderá o acesso ao sistema e deixará de aparecer na lista. Os registros cadastrados
+              por ele são preservados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Desativando…' : 'Desativar'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
