@@ -90,10 +90,10 @@ export function ProfilePage() {
           {infoRows.map(({ label, value }) => (
             <div
               key={label}
-              className="flex items-center justify-between py-3 not-last:border-b not-last:border-border"
+              className="flex items-start justify-between gap-4 py-3 not-last:border-b not-last:border-border"
             >
-              <span className="text-sm font-medium text-muted-foreground">{label}</span>
-              <span className="max-w-[60%] break-all text-right text-sm font-semibold text-foreground">
+              <span className="shrink-0 text-sm font-medium text-muted-foreground">{label}</span>
+              <span className="min-w-0 break-words text-right text-sm font-semibold text-foreground">
                 {value}
               </span>
             </div>

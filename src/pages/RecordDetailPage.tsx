@@ -44,9 +44,9 @@ const TYPE_COLOR: Record<string, string> = {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-border py-3 last:border-b-0">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm font-semibold text-foreground">{value}</span>
+    <div className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-b-0">
+      <span className="shrink-0 text-sm font-medium text-muted-foreground">{label}</span>
+      <span className="min-w-0 break-words text-right text-sm font-semibold text-foreground">{value}</span>
     </div>
   )
 }
@@ -243,15 +243,15 @@ export function RecordDetailPage() {
               return (
                 <div
                   key={i}
-                  className="flex items-start justify-between py-3 not-last:border-b not-last:border-border"
+                  className="flex items-start justify-between gap-3 py-3 not-last:border-b not-last:border-border"
                 >
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-xs font-bold uppercase tracking-wide" style={{ color }}>
                       {label}
                     </span>
-                    <span className="text-sm font-medium">{entry.authorName || 'Técnico'}</span>
+                    <span className="truncate text-sm font-medium">{entry.authorName || 'Técnico'}</span>
                   </div>
-                  <span className="mt-0.5 text-xs text-muted-foreground">
+                  <span className="mt-0.5 shrink-0 whitespace-nowrap text-xs text-muted-foreground">
                     {new Date(entry.editedAt).toLocaleString('pt-BR')}
                   </span>
                 </div>
