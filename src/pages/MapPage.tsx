@@ -157,7 +157,7 @@ export function MapPage() {
                     <img
                       src={selectedRecord.photos[0]}
                       alt="Foto do registro"
-                      className="h-44 w-full object-cover"
+                      className="h-60 w-full object-cover"
                     />
                     <div className="absolute inset-x-0 top-2 flex justify-center">
                       <div className="h-1 w-10 rounded-full bg-white/70" />
