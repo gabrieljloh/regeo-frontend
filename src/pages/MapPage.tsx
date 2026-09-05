@@ -145,67 +145,82 @@ export function MapPage() {
         const isSynced = !selectedRecord.id.startsWith('local-')
         return (
           <>
-            <div onClick={() => setSelectedRecord(null)} className="absolute inset-0 z-[19]" />
-            <div className="absolute inset-x-3 bottom-20 z-20 overflow-hidden rounded-2xl bg-white shadow-2xl">
-              {/* Faixa de cor por tipo */}
-              <div className="h-1" style={{ background: accentColor }} />
+            {/* Scrim leve — fecha ao tocar fora, mantendo o mapa visível */}
+            <div onClick={() => setSelectedRecord(null)} className="absolute inset-0 z-[19] bg-black/10" />
 
-              <div className="px-3 pb-3 pt-2.5">
-                {/* Cabeçalho */}
-                <div className="mb-1.5 flex items-start justify-between">
-                  <div className="min-w-0 flex-1 pr-2">
-                    <p className="truncate text-sm font-bold text-foreground">
-                      {selectedRecord.address || `Válvula ${typeLabel}`}
-                    </p>
-                    <p className="mt-px text-xs font-semibold" style={{ color: accentColor }}>
-                      Válvula {typeLabel}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setSelectedRecord(null)}
-                    aria-label="Fechar"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </button>
+            {/* Bottom sheet */}
+            <div className="absolute inset-x-0 bottom-0 z-20 animate-in fade-in slide-in-from-bottom-8 duration-200">
+              <div className="mx-auto max-w-[600px] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+                {/* Alça */}
+                <div className="flex justify-center pt-2.5">
+                  <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
                 </div>
 
-                {/* Info técnica */}
-                <div className={`flex items-center gap-1.5 text-xs text-foreground/70 ${isPending ? 'mb-1' : 'mb-2'}`}>
-                  <span>⌀ {selectedRecord.diameterMm} mm</span>
-                  <span className="text-muted-foreground/50">·</span>
-                  <span>{materialLabel}</span>
-                </div>
-
-                {isPending && (
-                  <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[0.68rem] font-semibold text-amber-700">
-                    <Clock className="size-3" /> Pendente de sincronização
-                  </div>
-                )}
-
-                {/* Divisor */}
-                <div className="mb-2 h-px bg-border" />
-
-                {/* Botões de ação */}
-                <div className="flex gap-2">
-                  {isSynced && (
-                    <button
-                      onClick={() => { setSelectedRecord(null); navigate(`/records/${selectedRecord.id}`) }}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-sm font-bold text-white"
-                      style={{ background: accentColor }}
+                <div className="px-4 pb-4 pt-2.5">
+                  {/* Cabeçalho */}
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                      style={{ background: accentColor + '18' }}
                     >
-                      <FileText className="size-4" /> Ver detalhes
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" stroke={accentColor} strokeWidth="2" />
+                        <path d="M8 12h8M12 8v8" stroke={accentColor} strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-bold text-foreground">
+                        {selectedRecord.address || `Válvula ${typeLabel}`}
+                      </p>
+                      <p className="text-xs font-semibold" style={{ color: accentColor }}>
+                        Válvula {typeLabel}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setSelectedRecord(null)}
+                      aria-label="Fechar"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted-foreground/20"
+                    >
+                      <X className="size-4" />
                     </button>
-                  )}
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${selectedRecord.latitude},${selectedRecord.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setSelectedRecord(null)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-lime-50 px-1 py-2 text-center text-sm font-bold text-lime-800 no-underline"
-                  >
-                    <Navigation className="size-4" /> Como chegar
-                  </a>
+                  </div>
+
+                  {/* Chips de info */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
+                      ⌀ {selectedRecord.diameterMm} mm
+                    </span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
+                      {materialLabel}
+                    </span>
+                    {isPending && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                        <Clock className="size-3" /> Pendente
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Botões de ação */}
+                  <div className="mt-4 flex gap-2">
+                    {isSynced && (
+                      <button
+                        onClick={() => { setSelectedRecord(null); navigate(`/records/${selectedRecord.id}`) }}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-sm font-bold text-white"
+                        style={{ background: accentColor }}
+                      >
+                        <FileText className="size-4" /> Ver detalhes
+                      </button>
+                    )}
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${selectedRecord.latitude},${selectedRecord.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setSelectedRecord(null)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-lime-50 px-1 py-2.5 text-center text-sm font-bold text-lime-800 no-underline"
+                    >
+                      <Navigation className="size-4" /> Como chegar
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
