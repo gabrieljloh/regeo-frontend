@@ -3,6 +3,23 @@ import { mockAuth } from './helpers/auth'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
+/**
+ * Interage com um shadcn/Radix Select (NÃO é um <select> nativo, então
+ * `selectOption`/`getByLabel` não funcionam): localiza o campo pela sua label,
+ * abre o gatilho (`role="combobox"`) e clica na opção renderizada no portal.
+ */
+async function chooseOption(page: Page, fieldLabel: string, optionName: string) {
+  const field = page.getByText(fieldLabel, { exact: true }).locator('xpath=..')
+  await field.getByRole('combobox').click()
+  await page.getByRole('option', { name: optionName, exact: true }).click()
+}
+
+/** Verifica o texto exibido pelo gatilho de um Radix Select (o valor atual). */
+async function expectSelectDisplay(page: Page, fieldLabel: string, displayText: string) {
+  const field = page.getByText(fieldLabel, { exact: true }).locator('xpath=..')
+  await expect(field.getByRole('combobox')).toContainText(displayText)
+}
+
 function mockRecordDetail(page: Page, overrides: Record<string, unknown> = {}) {
   const base = {
     id: 'test-record-id',
@@ -24,9 +41,12 @@ function mockRecordDetail(page: Page, overrides: Record<string, unknown> = {}) {
     history: [],
     ...overrides,
   }
-  page.route('http://localhost:3000/api/v1/records/test-record-id', (route) =>
+  // Casa a chamada de API do backend (contém /api/v1/) — e NÃO a navegação do
+  // SPA (localhost/records/...), que também bate em "records/:id". Só GET.
+  page.route(/\/api\/v1\/records\/test-record-id($|\?)/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(base) })
-  )
+  })
 }
 
 // ─── Formulário — campos novos ────────────────────────────────────────────────
@@ -40,19 +60,19 @@ test.describe('Formulário de registro — campos técnicos', () => {
   })
 
   test('exibe campo Condição de acesso com opções corretas', async ({ page }) => {
-    const select = page.getByLabel('Condição de acesso')
-    await expect(select).toBeVisible()
-    await expect(select.getByRole('option', { name: '— Não informado —' })).toBeAttached()
-    await expect(select.getByRole('option', { name: 'Acessível' })).toBeAttached()
-    await expect(select.getByRole('option', { name: 'Obstruído / Tapado' })).toBeAttached()
+    const field = page.getByText('Condição de acesso', { exact: true }).locator('xpath=..')
+    await field.getByRole('combobox').click()
+    await expect(page.getByRole('option', { name: '— Não informado —' })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'Acessível' })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'Obstruído / Tapado' })).toBeVisible()
   })
 
   test('exibe campo Posição da válvula com opções corretas', async ({ page }) => {
-    const select = page.getByLabel('Posição da válvula')
-    await expect(select).toBeVisible()
-    await expect(select.getByRole('option', { name: 'Totalmente aberta' })).toBeAttached()
-    await expect(select.getByRole('option', { name: 'Totalmente fechada' })).toBeAttached()
-    await expect(select.getByRole('option', { name: 'Parcialmente aberta' })).toBeAttached()
+    const field = page.getByText('Posição da válvula', { exact: true }).locator('xpath=..')
+    await field.getByRole('combobox').click()
+    await expect(page.getByRole('option', { name: 'Totalmente aberta' })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'Totalmente fechada' })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'Parcialmente aberta' })).toBeVisible()
   })
 
   test('Voltas abertas aparece somente quando Parcialmente aberta', async ({ page }) => {
@@ -62,35 +82,38 @@ test.describe('Formulário de registro — campos técnicos', () => {
     await expect(voltas).not.toBeVisible()
 
     // Seleciona Parcialmente aberta → aparece
-    await page.getByLabel('Posição da válvula').selectOption('partially_open')
+    await chooseOption(page, 'Posição da válvula', 'Parcialmente aberta')
     await expect(voltas).toBeVisible()
 
     // Muda para Totalmente aberta → some
-    await page.getByLabel('Posição da válvula').selectOption('fully_open')
+    await chooseOption(page, 'Posição da válvula', 'Totalmente aberta')
     await expect(voltas).not.toBeVisible()
 
     // Muda para Totalmente fechada → some
-    await page.getByLabel('Posição da válvula').selectOption('fully_closed')
+    await chooseOption(page, 'Posição da válvula', 'Totalmente fechada')
     await expect(voltas).not.toBeVisible()
 
     // Volta para Parcialmente → reaparece
-    await page.getByLabel('Posição da válvula').selectOption('partially_open')
+    await chooseOption(page, 'Posição da válvula', 'Parcialmente aberta')
     await expect(voltas).toBeVisible()
   })
 
   test('Voltas abertas aceita valores decimais', async ({ page }) => {
-    await page.getByLabel('Posição da válvula').selectOption('partially_open')
+    await chooseOption(page, 'Posição da válvula', 'Parcialmente aberta')
     const voltas = page.getByLabel('Voltas abertas')
     await voltas.fill('1.5')
     await expect(voltas).toHaveValue('1.5')
   })
 
   test('formulário inclui todos os campos técnicos esperados', async ({ page }) => {
-    await expect(page.getByLabel('Tipo de registro')).toBeVisible()
+    // 4 selects Radix: Tipo, Material da rede, Condição de acesso, Posição da válvula
+    await expect(page.getByRole('combobox')).toHaveCount(4)
+    await expect(page.getByText('Tipo de registro', { exact: true })).toBeVisible()
+    await expect(page.getByText('Material da rede', { exact: true })).toBeVisible()
+    await expect(page.getByText('Condição de acesso', { exact: true })).toBeVisible()
+    await expect(page.getByText('Posição da válvula', { exact: true })).toBeVisible()
+    // Campos nativos (label associada por htmlFor)
     await expect(page.getByLabel('Diâmetro da rede (mm)')).toBeVisible()
-    await expect(page.getByLabel('Material da rede')).toBeVisible()
-    await expect(page.getByLabel('Condição de acesso')).toBeVisible()
-    await expect(page.getByLabel('Posição da válvula')).toBeVisible()
     await expect(page.getByLabel('Observações')).toBeVisible()
   })
 })
@@ -110,7 +133,6 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     })
 
     await page.goto('/records/test-record-id')
-    await page.waitForLoadState('networkidle')
 
     await expect(page.getByText('Condição de acesso')).toBeVisible()
     await expect(page.getByText('Obstruído / Tapado')).toBeVisible()
@@ -124,7 +146,8 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     mockRecordDetail(page, { accessCondition: null, openingStatus: null })
 
     await page.goto('/records/test-record-id')
-    await page.waitForLoadState('networkidle')
+    // Espera a página carregar o registro antes de checar ausências
+    await expect(page.getByText('Dados técnicos')).toBeVisible()
 
     await expect(page.getByText('Condição de acesso')).not.toBeVisible()
     await expect(page.getByText('Posição da válvula')).not.toBeVisible()
@@ -137,7 +160,6 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     })
 
     await page.goto('/records/test-record-id')
-    await page.waitForLoadState('networkidle')
 
     await expect(page.getByText('Acessível')).toBeVisible()
     await expect(page.getByText('Totalmente aberta')).toBeVisible()
@@ -150,7 +172,6 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     })
 
     await page.goto('/records/test-record-id')
-    await page.waitForLoadState('networkidle')
 
     await expect(page.getByText('Totalmente fechada')).toBeVisible()
     await expect(page.getByText(/volta/)).not.toBeVisible()
@@ -162,14 +183,6 @@ test.describe('Tela de detalhes — campos técnicos', () => {
 test.describe('Tela de edição — pré-preenchimento dos campos novos', () => {
   test.beforeEach(async ({ page }) => {
     await mockAuth(page)
-    // Mock PUT to succeed
-    await page.route('http://localhost:3000/api/v1/records/test-record-id', (route) => {
-      if (route.request().method() === 'PUT') {
-        route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
-      } else {
-        route.continue()
-      }
-    })
   })
 
   test('pré-preenche Condição de acesso e Posição da válvula ao editar', async ({ page }) => {
@@ -182,8 +195,9 @@ test.describe('Tela de edição — pré-preenchimento dos campos novos', () => 
     await page.goto('/records/test-record-id/edit')
     await expect(page.locator('form')).toBeVisible({ timeout: 8000 })
 
-    await expect(page.getByLabel('Condição de acesso')).toHaveValue('obstructed')
-    await expect(page.getByLabel('Posição da válvula')).toHaveValue('partially_open')
+    // Radix Select mostra o texto do valor selecionado no gatilho
+    await expectSelectDisplay(page, 'Condição de acesso', 'Obstruído / Tapado')
+    await expectSelectDisplay(page, 'Posição da válvula', 'Parcialmente aberta')
     await expect(page.getByLabel('Voltas abertas')).toHaveValue('2')
   })
 
@@ -193,8 +207,8 @@ test.describe('Tela de edição — pré-preenchimento dos campos novos', () => 
     await page.goto('/records/test-record-id/edit')
     await expect(page.locator('form')).toBeVisible({ timeout: 8000 })
 
-    await expect(page.getByLabel('Condição de acesso')).toHaveValue('')
-    await expect(page.getByLabel('Posição da válvula')).toHaveValue('')
+    await expectSelectDisplay(page, 'Condição de acesso', '— Não informado —')
+    await expectSelectDisplay(page, 'Posição da válvula', '— Não informado —')
     await expect(page.getByLabel('Voltas abertas')).not.toBeVisible()
   })
 })
@@ -227,16 +241,14 @@ test.describe('Lista de registros — robustez', () => {
       updated_at: new Date().toISOString(),
       distance_meters: 50,
     }
-    await page.route('http://localhost:3000/api/v1/records/nearby**', (route) =>
+    await page.route(/\/api\/v1\/records\/nearby/, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([nullTypeRecord]) })
     )
 
     await page.goto('/list')
-    await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(1500)
+    await expect(page.getByText('Rua sem tipo')).toBeVisible()
 
     // Página renderiza sem crash (TypeBadge com type null não explode)
     await expect(page.locator('ul')).toBeVisible()
-    await expect(page.getByText('Rua sem tipo')).toBeVisible()
   })
 })

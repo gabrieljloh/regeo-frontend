@@ -37,8 +37,11 @@ export async function mockAuth(page: Page) {
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FAKE_SESSION) })
   )
 
-  // Intercept the backend API to avoid real network calls
-  await page.route('http://localhost:3000/**', (route) =>
+  // Intercepta o backend REST em qualquer host. O base vem de VITE_API_URL
+  // (hoje apontando para produção, /api/v1), então casar por caminho via regex —
+  // e não por host fixo — evita chamadas reais. Mocks específicos por teste,
+  // registrados depois, têm precedência sobre este catch-all.
+  await page.route(/\/api\/v1\//, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
   )
 
