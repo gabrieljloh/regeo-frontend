@@ -25,11 +25,12 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const MATERIAL_LABELS: Record<string, string> = {
-  pvc: 'PVC',
+  pvc: 'PVC Soldável',
+  pvc_defofo: 'PVC DEFOFO',
+  pvc_pba: 'PVC PBA',
   ferro_fundido: 'Ferro Fundido',
   amianto: 'Amianto',
   pead: 'PEAD',
-  other: 'Outro',
 }
 
 const TYPE_COLOR: Record<string, string> = {
@@ -196,11 +197,12 @@ export function ReportsPage() {
               <SelectTrigger aria-label="Filtrar por material da rede" className="min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Todos os materiais</SelectItem>
-                <SelectItem value="pvc">PVC</SelectItem>
+                <SelectItem value="pvc">PVC Soldável</SelectItem>
+                <SelectItem value="pvc_defofo">PVC DEFOFO</SelectItem>
+                <SelectItem value="pvc_pba">PVC PBA</SelectItem>
                 <SelectItem value="ferro_fundido">Ferro Fundido</SelectItem>
                 <SelectItem value="amianto">Amianto</SelectItem>
                 <SelectItem value="pead">PEAD</SelectItem>
-                <SelectItem value="other">Outro</SelectItem>
               </SelectContent>
             </Select>
           </div>

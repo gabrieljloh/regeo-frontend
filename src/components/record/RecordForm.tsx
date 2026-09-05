@@ -155,10 +155,11 @@ export function RecordForm({
           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ferro_fundido">Ferro Fundido</SelectItem>
-            <SelectItem value="pvc">PVC</SelectItem>
+            <SelectItem value="pvc">PVC Soldável</SelectItem>
+            <SelectItem value="pvc_defofo">PVC DEFOFO</SelectItem>
+            <SelectItem value="pvc_pba">PVC PBA</SelectItem>
             <SelectItem value="amianto">Amianto</SelectItem>
             <SelectItem value="pead">PEAD</SelectItem>
-            <SelectItem value="other">Outro</SelectItem>
           </SelectContent>
         </Select>
       </div>

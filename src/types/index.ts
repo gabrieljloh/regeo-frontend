@@ -2,7 +2,7 @@ export type RecordStatus = 'pending' | 'synced' | 'error'
 export type UserRole = 'admin' | 'technician'
 
 export type ValveType = 'gate' | 'butterfly' | 'ball' | 'check' | 'other'
-export type PipeMaterial = 'pvc' | 'ferro_fundido' | 'amianto' | 'pead' | 'other'
+export type PipeMaterial = 'pvc' | 'pvc_defofo' | 'pvc_pba' | 'ferro_fundido' | 'amianto' | 'pead'
 export type AccessCondition = 'accessible' | 'obstructed'
 export type OpeningStatus = 'fully_open' | 'fully_closed' | 'partially_open'
 

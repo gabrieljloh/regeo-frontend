@@ -16,11 +16,12 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const MATERIAL_LABELS: Record<string, string> = {
-  pvc: 'PVC',
+  pvc: 'PVC Soldável',
+  pvc_defofo: 'PVC DEFOFO',
+  pvc_pba: 'PVC PBA',
   ferro_fundido: 'Ferro Fundido',
   amianto: 'Amianto',
   pead: 'PEAD',
-  other: 'Outro',
 }
 
 const ACCESS_CONDITION_LABELS: Record<string, string> = {

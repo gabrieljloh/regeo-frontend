@@ -7,7 +7,7 @@ const TYPE_LABELS: Record<string, string> = {
   gate: 'Gaveta', butterfly: 'Borboleta', ball: 'Esfera', check: 'Retenção', other: 'Outro',
 }
 const MATERIAL_LABELS: Record<string, string> = {
-  ferro_fundido: 'Ferro Fundido', pvc: 'PVC', amianto: 'Amianto', pead: 'PEAD', other: 'Outro',
+  ferro_fundido: 'Ferro Fundido', pvc: 'PVC Soldável', pvc_defofo: 'PVC DEFOFO', pvc_pba: 'PVC PBA', amianto: 'Amianto', pead: 'PEAD',
 }
 const ACCESS_CONDITION_LABELS: Record<string, string> = {
   accessible: 'Acessível', obstructed: 'Obstruído / Tapado',

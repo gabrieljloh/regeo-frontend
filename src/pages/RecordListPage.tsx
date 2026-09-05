@@ -17,11 +17,12 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const MATERIAL_LABELS: Record<string, string> = {
-  pvc: 'PVC',
+  pvc: 'PVC Soldável',
+  pvc_defofo: 'PVC DEFOFO',
+  pvc_pba: 'PVC PBA',
   ferro_fundido: 'Ferro Fundido',
   amianto: 'Amianto',
   pead: 'PEAD',
-  other: 'Outro',
 }
 
 const TYPE_COLOR: Record<string, string> = {
@@ -34,10 +35,11 @@ const TYPE_COLOR: Record<string, string> = {
 
 const MATERIAL_COLOR: Record<string, { bg: string; text: string }> = {
   pvc:          { bg: '#e3f2fd', text: '#1565c0' },
+  pvc_defofo:   { bg: '#e0f7fa', text: '#00838f' },
+  pvc_pba:      { bg: '#e8eaf6', text: '#283593' },
   ferro_fundido:{ bg: '#eceff1', text: '#37474f' },
   amianto:      { bg: '#ffebee', text: '#b71c1c' },
   pead:         { bg: '#e8f5e9', text: '#1b5e20' },
-  other:        { bg: '#f5f5f5', text: '#616161' },
 }
 
 function formatDistance(meters?: number): string {

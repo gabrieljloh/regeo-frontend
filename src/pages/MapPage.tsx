@@ -12,7 +12,7 @@ const TYPE_LABELS: Record<string, string> = {
   gate: 'Gaveta', butterfly: 'Borboleta', ball: 'Esfera', check: 'Retenção', other: 'Outro',
 }
 const MATERIAL_LABELS: Record<string, string> = {
-  ferro_fundido: 'Ferro Fundido', pvc: 'PVC', amianto: 'Amianto', pead: 'PEAD', other: 'Outro',
+  ferro_fundido: 'Ferro Fundido', pvc: 'PVC Soldável', pvc_defofo: 'PVC DEFOFO', pvc_pba: 'PVC PBA', amianto: 'Amianto', pead: 'PEAD',
 }
 const TYPE_COLOR: Record<string, string> = {
   gate: '#1565c0', butterfly: '#6a1b9a', ball: '#00695c', check: '#2e7d32', other: '#4e342e',
