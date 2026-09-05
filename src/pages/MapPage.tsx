@@ -159,15 +159,23 @@ export function MapPage() {
                 <div className="px-4 pb-4 pt-2.5">
                   {/* Cabeçalho */}
                   <div className="flex items-start gap-3">
-                    <div
-                      className="flex size-11 shrink-0 items-center justify-center rounded-xl"
-                      style={{ background: accentColor + '18' }}
-                    >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10" stroke={accentColor} strokeWidth="2" />
-                        <path d="M8 12h8M12 8v8" stroke={accentColor} strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                    </div>
+                    {selectedRecord.photos[0] ? (
+                      <img
+                        src={selectedRecord.photos[0]}
+                        alt="Miniatura do registro"
+                        className="size-12 shrink-0 rounded-xl object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex size-12 shrink-0 items-center justify-center rounded-xl"
+                        style={{ background: accentColor + '18' }}
+                      >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle cx="12" cy="12" r="10" stroke={accentColor} strokeWidth="2" />
+                          <path d="M8 12h8M12 8v8" stroke={accentColor} strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-base font-bold text-foreground">
                         {selectedRecord.address || `Válvula ${typeLabel}`}

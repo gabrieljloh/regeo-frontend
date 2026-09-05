@@ -74,7 +74,7 @@ function toNearbyRecord(raw: any): WaterRecord {
     updatedAt: raw.updated_at,
     authorId: raw.author_id,
     authorName: raw.author_name ?? '',
-    photos: [],
+    photos: raw.photo_url ? [raw.photo_url] : [],
     editHistory: [],
     distance_meters: raw.distance_meters,
   }
