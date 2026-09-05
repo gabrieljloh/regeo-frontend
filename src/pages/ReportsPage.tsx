@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Search } from 'lucide-react'
+import { Download, FileText, Search } from 'lucide-react'
 import { api } from '../services/api'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
@@ -84,6 +84,7 @@ export function ReportsPage() {
   const [records, setRecords] = useState<WaterRecord[]>([])
   const [filterType, setFilterType] = useState<ValveType | ''>('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
+  const [generatingPdf, setGeneratingPdf] = useState(false)
 
   useEffect(() => {
     if (role === 'admin') {
@@ -131,6 +132,32 @@ export function ReportsPage() {
     a.download = 'registros.csv'
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function exportPDF() {
+    setGeneratingPdf(true)
+    try {
+      // Carrega o jspdf sob demanda para não pesar o bundle principal
+      const { exportRecordsPdf } = await import('../services/pdf')
+      await exportRecordsPdf({
+        rows: filtered.map((r) => ({
+          address: r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`,
+          type: TYPE_LABELS[r.type] ?? r.type,
+          diameterMm: r.diameterMm,
+          material: MATERIAL_LABELS[r.material] ?? r.material,
+          status: STATUS_CONFIG[r.status]?.label ?? r.status,
+          createdAt: new Date(r.createdAt).toLocaleDateString('pt-BR'),
+          author: r.authorName || '—',
+        })),
+        totals,
+        filters: {
+          type: filterType ? (TYPE_LABELS[filterType] ?? filterType) : 'Todos',
+          material: filterMaterial ? (MATERIAL_LABELS[filterMaterial] ?? filterMaterial) : 'Todos',
+        },
+      })
+    } finally {
+      setGeneratingPdf(false)
+    }
   }
 
   if (role !== 'admin' && geoLoading && records.length === 0) {
@@ -206,9 +233,14 @@ export function ReportsPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={exportCSV} className="w-full">
-            <Download className="size-4" /> Exportar CSV ({filtered.length})
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={exportCSV} variant="outline" className="flex-1">
+              <Download className="size-4" /> CSV ({filtered.length})
+            </Button>
+            <Button onClick={exportPDF} disabled={generatingPdf} className="flex-1">
+              <FileText className="size-4" /> {generatingPdf ? 'Gerando…' : `PDF (${filtered.length})`}
+            </Button>
+          </div>
         </div>
 
         {/* Lista */}
