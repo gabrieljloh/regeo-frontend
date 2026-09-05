@@ -173,6 +173,16 @@ export const api = {
     )
   },
 
+  listPhotos: (recordId: string) =>
+    apiFetch<any[]>(`/records/${recordId}/photos`)
+      .then((rows) => rows.map((p) => ({
+        id: p.id as string,
+        publicUrl: (p.publicUrl ?? p.public_url ?? '') as string,
+      }))),
+
+  deletePhoto: (recordId: string, photoId: string) =>
+    apiFetch<void>(`/records/${recordId}/photos/${photoId}`, { method: 'DELETE' }),
+
   listUsers: () =>
     apiFetch<{ id: string; email: string; role: string; createdAt: string }[]>('/admin/users'),
 

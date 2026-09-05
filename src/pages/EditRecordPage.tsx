@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { X } from 'lucide-react'
 import { RecordForm } from '../components/record/RecordForm'
 import { PageHeader } from '../components/layout/PageHeader'
+import { useAuth } from '../contexts/AuthContext'
 import { api } from '../services/api'
 import type { WaterRecord, ValveType, PipeMaterial, AccessCondition, OpeningStatus } from '../types'
 
@@ -17,17 +19,46 @@ interface FormData {
   photoBlobs: Blob[]
 }
 
+interface ExistingPhoto {
+  id: string
+  publicUrl: string
+}
+
 export function EditRecordPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { role } = useAuth()
   const [record, setRecord] = useState<WaterRecord | null>(null)
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [photos, setPhotos] = useState<ExistingPhoto[]>([])
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
     api.getRecord(id).then(setRecord).catch(() => setError(true))
   }, [id])
+
+  // Só admin gerencia as fotos existentes (remover)
+  useEffect(() => {
+    if (!id || role !== 'admin') return
+    api.listPhotos(id).then(setPhotos).catch(() => {})
+  }, [id, role])
+
+  async function handleRemovePhoto(photoId: string) {
+    if (!id) return
+    setRemovingId(photoId)
+    try {
+      await api.deletePhoto(id, photoId)
+      setPhotos((prev) => prev.filter((p) => p.id !== photoId))
+      setConfirmId(null)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erro ao remover a foto. Tente novamente.')
+    } finally {
+      setRemovingId(null)
+    }
+  }
 
   async function handleSubmit(data: FormData) {
     if (!id) return
@@ -74,7 +105,51 @@ export function EditRecordPage() {
         subtitle={record.address || `Válvula — ${record.type}`}
       />
 
-      <div className="p-4">
+      <div className="flex flex-col gap-4 p-4">
+        {/* Fotos atuais — apenas admin pode remover */}
+        {role === 'admin' && photos.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Fotos atuais
+            </p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {photos.map((p) => (
+                <div key={p.id} className="relative size-[100px] shrink-0">
+                  <img src={p.publicUrl} alt="Foto do registro" className="size-full rounded-lg object-cover" />
+                  {confirmId === p.id ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-black/70 text-white">
+                      <span className="text-xs font-medium">Remover?</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleRemovePhoto(p.id)}
+                          disabled={removingId === p.id}
+                          className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold disabled:opacity-60"
+                        >
+                          {removingId === p.id ? '…' : 'Sim'}
+                        </button>
+                        <button
+                          onClick={() => setConfirmId(null)}
+                          className="rounded bg-white/25 px-2 py-0.5 text-xs font-semibold"
+                        >
+                          Não
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmId(p.id)}
+                      aria-label="Remover foto"
+                      className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-red-600"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <RecordForm
           latitude={record.latitude}
           longitude={record.longitude}
