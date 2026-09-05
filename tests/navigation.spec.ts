@@ -7,7 +7,7 @@ test.describe('Sem autenticação', () => {
   test('redireciona / para /login', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
   })
 
   test('redireciona qualquer rota protegida para /login', async ({ page }) => {
@@ -32,7 +32,7 @@ test.describe('Sem autenticação', () => {
     // Button shows loading state
     await expect(page.getByRole('button', { name: 'Entrando…' })).toBeVisible()
     // Error message appears after response
-    await expect(page.locator('p[style*="color"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 10000 })
   })
 
   test('/login redireciona para / quando já autenticado', async ({ page }) => {
@@ -54,7 +54,7 @@ test.describe('Barra de navegação', () => {
     const nav = page.locator('nav')
     await expect(nav.getByRole('link', { name: 'Mapa' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Lista' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: '+' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Adicionar registro' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Relatórios' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Perfil' })).toBeVisible()
   })
@@ -74,7 +74,7 @@ test.describe('Navegação autenticada', () => {
   })
 
   test('Adicionar (+) → /add', async ({ page }) => {
-    await page.locator('nav').getByRole('link', { name: '+' }).click()
+    await page.locator('nav').getByRole('link', { name: 'Adicionar registro' }).click()
     await expect(page).toHaveURL(/\/add/)
   })
 
