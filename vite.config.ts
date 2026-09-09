@@ -20,8 +20,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo-app.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Registros de Rede de Água',
-        short_name: 'RedeÁgua',
+        name: 'ReGeo — Registros de Rede de Água',
+        short_name: 'ReGeo',
         description: 'Cadastro de registros de redes de água para técnicos de campo',
         theme_color: '#1976d2',
         background_color: '#ffffff',
