@@ -1,11 +1,13 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { X, Clock, FileText, Navigation } from 'lucide-react'
+import { X, Clock, FileText, Navigation, Search, MapPin, SlidersHorizontal, WifiOff, Check } from 'lucide-react'
 import { MapView } from '../components/map/MapView'
-import { useGeolocation } from '../hooks/useGeolocation'
+import { MiniMap } from '../components/map/MiniMap'
+import { useRecordCollection } from '../hooks/useRecordCollection'
 import { useAuth } from '../contexts/AuthContext'
-import { api } from '../services/api'
-import { db } from '../db/db'
+import { useOnline } from '../hooks/useOnline'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog'
+import { Button } from '../components/ui/button'
 import type { WaterRecord } from '../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -14,85 +16,35 @@ const TYPE_LABELS: Record<string, string> = {
 const MATERIAL_LABELS: Record<string, string> = {
   ferro_fundido: 'Ferro Fundido', pvc: 'PVC Soldável', pvc_defofo: 'PVC DEFOFO', pvc_pba: 'PVC PBA', amianto: 'Amianto', pead: 'PEAD',
 }
-const TYPE_COLOR: Record<string, string> = {
-  gate: '#1565c0', butterfly: '#6a1b9a', ball: '#00695c', check: '#2e7d32', other: '#4e342e',
-}
-
 const RECORDS_CACHE_KEY = 'regeo_synced_records'
-
-function loadCachedRecords(): WaterRecord[] {
-  try {
-    const raw = localStorage.getItem(RECORDS_CACHE_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
-}
-
-function cacheRecords(records: WaterRecord[]) {
-  try { localStorage.setItem(RECORDS_CACHE_KEY, JSON.stringify(records)) } catch {}
-}
 
 export function MapPage() {
   const { role } = useAuth()
-  const { latitude, longitude } = useGeolocation()
-  const [syncedRecords, setSyncedRecords] = useState<WaterRecord[]>(loadCachedRecords)
-  const [pendingRecords, setPendingRecords] = useState<WaterRecord[]>([])
   const [radiusKm, setRadiusKm] = useState(5)
   const [debouncedRadiusKm, setDebouncedRadiusKm] = useState(5)
   const [selectedRecord, setSelectedRecord] = useState<WaterRecord | null>(null)
+  const online = useOnline()
+  const [query, setQuery] = useState('')
+  const [showRadius, setShowRadius] = useState(false)
+  const [point, setPoint] = useState<{ lat: number; lng: number } | null>(null)
+  const [searchFocus, setSearchFocus] = useState<{ lat: number; lng: number } | undefined>()
   const navigate = useNavigate()
   const location = useLocation()
+
+  // Admin ignora o raio (busca tudo); técnico usa o raio do slider (com debounce).
+  const { records: allRecords, retry, userLocation } = useRecordCollection(debouncedRadiusKm * 1000, { cacheKey: RECORDS_CACHE_KEY })
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedRadiusKm(radiusKm), 600)
     return () => clearTimeout(timer)
   }, [radiusKm])
 
-  const fetchRecords = useCallback(() => {
-    if (role === 'admin') {
-      api.getAllRecords()
-        .then((records) => { setSyncedRecords(records); cacheRecords(records) })
-        .catch((err) => console.error('Erro ao buscar registros:', err))
-    } else {
-      if (latitude == null || longitude == null) return
-      api.getNearbyRecords(latitude, longitude, debouncedRadiusKm * 1000)
-        .then((records) => { setSyncedRecords(records); cacheRecords(records) })
-        .catch((err) => console.error('Erro ao buscar registros da API:', err))
-    }
-  }, [role, latitude, longitude, debouncedRadiusKm])
-
+  // Rebusca registros do servidor ao voltar para o mapa (ex.: após cadastrar).
+  const mounted = useRef(false)
   useEffect(() => {
-    fetchRecords()
-  }, [fetchRecords, location.key])
-
-  useEffect(() => {
-    if (role === 'admin') return
-    db.pendingRecords.toArray().then((rows) =>
-      setPendingRecords(
-        rows.map((r) => ({
-          id: `local-${r.localId}`,
-          latitude: r.latitude,
-          longitude: r.longitude,
-          type: r.type,
-          diameterMm: r.diameterMm,
-          material: r.material,
-          observations: r.observations ?? '',
-          status: r.status,
-          createdAt: r.createdAt,
-          updatedAt: r.updatedAt,
-          authorId: r.authorId,
-          authorName: r.authorName,
-          editHistory: r.editHistory,
-          photos: [],
-        }))
-      )
-    )
-  }, [role, location.key])
-
-  const allRecords = [...syncedRecords, ...pendingRecords]
-  const userLocation =
-    latitude != null && longitude != null ? { lat: latitude, lng: longitude } : null
+    if (mounted.current) retry()
+    else mounted.current = true
+  }, [location.key, retry])
 
   const navState = location.state as { focusLat?: number; focusLng?: number } | null
   const focusLocation =
@@ -102,170 +54,37 @@ export function MapPage() {
 
   const handleRecordClick = useCallback((r: WaterRecord) => {
     setSelectedRecord(r)
+    setQuery('')
   }, [])
 
   function handleMapClick(lngLat: { lng: number; lat: number }) {
-    navigate(`/add?lat=${lngLat.lat.toFixed(7)}&lng=${lngLat.lng.toFixed(7)}`)
+    setSelectedRecord(null)
+    setPoint(lngLat)
   }
+
+  const searchResults = query.trim() ? allRecords.filter((r) => `${r.address ?? ''} ${TYPE_LABELS[r.type] ?? ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())).slice(0, 6) : []
 
   return (
     <div className="relative h-full">
-      {role === 'admin' && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary/90 px-3.5 py-1.5 text-xs font-semibold text-white">
-          Clique no mapa para adicionar um registro
+      <div className="absolute left-3 right-16 top-3 z-10 max-w-md rounded-2xl border border-border bg-white shadow-sm">
+        <div className="flex items-center gap-2 px-3"><Search className="size-5 shrink-0 text-primary" /><input aria-label="Buscar registro por endereço" placeholder="Buscar registro por endereço" value={query} onChange={(e) => setQuery(e.target.value)} className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary" />{query && <button onClick={() => setQuery('')} aria-label="Limpar busca" className="flex size-11 shrink-0 items-center justify-center"><X className="size-4" /></button>}</div>
+        {query.trim() && <div className="max-h-64 overflow-y-auto border-t border-border p-2"><p className="px-2 py-1 text-xs text-muted-foreground">Nos registros carregados</p>{searchResults.length ? searchResults.map((r) => <button key={r.id} onClick={() => { setSearchFocus({ lat: r.latitude, lng: r.longitude }); handleRecordClick(r) }} className="flex min-h-12 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-primary/5"><MapPin className="size-4 shrink-0 text-primary" /><span className="truncate">{r.address || `Válvula ${TYPE_LABELS[r.type] ?? 'Outro'}`}</span></button>) : <p role="status" className="p-2 text-sm text-muted-foreground">Nenhum registro corresponde à busca.</p>}</div>}
+      </div>
+      {!online && <div className="absolute left-3 top-[76px] z-10 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900"><WifiOff className="size-4" /> Sem conexão · mapa pode estar incompleto</div>}
+      {role === 'admin' && online && <div className="pointer-events-none absolute left-3 top-[76px] z-10 rounded-lg bg-white/95 px-3 py-2 text-xs text-muted-foreground">Selecione um ponto no mapa para cadastrar.</div>}
+      {role !== 'admin' && !selectedRecord && <div className="absolute bottom-14 left-3 z-10 rounded-xl border border-border bg-white p-2 shadow-sm"><button onClick={() => setShowRadius(!showRadius)} aria-expanded={showRadius} className="flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-primary"><SlidersHorizontal className="size-4" /> Raio: {radiusKm} km</button>{showRadius && <div className="w-48 px-2 pb-2"><input aria-label="Raio de busca em quilômetros" type="range" min={1} max={20} step={1} value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} className="h-11 w-full accent-primary" /><div className="flex justify-between text-xs text-muted-foreground"><span>1 km</span><span>20 km</span></div></div>}</div>}
+
+      {selectedRecord && <section aria-label="Prévia do registro" className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-xl rounded-2xl border border-border bg-white p-4 shadow-lg">
+        <div className="flex items-start gap-3">
+          {selectedRecord.photos[0] ? <img src={selectedRecord.photos[0]} alt="Foto do registro" className="size-20 shrink-0 rounded-xl object-cover" /> : <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary"><MapPin className="size-6" /></div>}
+          <div className="min-w-0 flex-1"><p className="text-xs font-medium text-primary">Válvula {TYPE_LABELS[selectedRecord.type] ?? 'Outro'}</p><h2 className="mt-1 line-clamp-2 text-base font-semibold">{selectedRecord.address || 'Endereço não informado'}</h2><p className="mt-1 text-xs text-muted-foreground">{selectedRecord.diameterMm} mm · {MATERIAL_LABELS[selectedRecord.material] ?? selectedRecord.material}</p></div>
+          <button onClick={() => setSelectedRecord(null)} aria-label="Fechar prévia" className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
         </div>
-      )}
-
-      {role !== 'admin' && (
-        <div className="absolute bottom-20 left-3 z-10 min-w-[170px] rounded-xl bg-white/95 px-3 py-2 shadow-md">
-          <div className="mb-1.5 text-xs text-foreground/70">
-            Raio de busca: <strong className="text-primary">{radiusKm} km</strong>
-          </div>
-          <input
-            type="range"
-            min={1}
-            max={20}
-            step={1}
-            value={radiusKm}
-            onChange={(e) => setRadiusKm(Number(e.target.value))}
-            className="w-full cursor-pointer accent-primary"
-          />
-          <div className="mt-0.5 flex justify-between text-[0.65rem] text-muted-foreground">
-            <span>1 km</span>
-            <span>20 km</span>
-          </div>
-        </div>
-      )}
-
-      {selectedRecord && (() => {
-        const accentColor = TYPE_COLOR[selectedRecord.type] ?? '#1565c0'
-        const typeLabel = TYPE_LABELS[selectedRecord.type] ?? selectedRecord.type
-        const materialLabel = MATERIAL_LABELS[selectedRecord.material] ?? selectedRecord.material
-        const isPending = selectedRecord.status === 'pending' || selectedRecord.status === 'error'
-        const isSynced = !selectedRecord.id.startsWith('local-')
-        return (
-          <>
-            {/* Scrim leve — fecha ao tocar fora, mantendo o mapa visível */}
-            <div onClick={() => setSelectedRecord(null)} className="absolute inset-0 z-[19] bg-black/10" />
-
-            {/* Bottom sheet */}
-            <div className="absolute inset-x-0 bottom-0 z-20 animate-in fade-in slide-in-from-bottom-8 duration-200">
-              <div className="mx-auto max-w-[600px] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
-                {selectedRecord.photos[0] ? (
-                  /* Banner com a foto */
-                  <div className="relative">
-                    <img
-                      src={selectedRecord.photos[0]}
-                      alt="Foto do registro"
-                      className="h-72 w-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 top-2 flex justify-center">
-                      <div className="h-1 w-10 rounded-full bg-white/70" />
-                    </div>
-                    <button
-                      onClick={() => setSelectedRecord(null)}
-                      aria-label="Fechar"
-                      className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/60"
-                    >
-                      <X className="size-4" />
-                    </button>
-                    {/* Faixa de cor por tipo na base da imagem */}
-                    <div className="absolute inset-x-0 bottom-0 h-1" style={{ background: accentColor }} />
-                  </div>
-                ) : (
-                  /* Alça (sem foto) */
-                  <div className="flex justify-center pt-2.5">
-                    <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
-                  </div>
-                )}
-
-                <div className="px-4 pb-4 pt-3">
-                  {/* Cabeçalho */}
-                  <div className="flex items-start gap-3">
-                    {!selectedRecord.photos[0] && (
-                      <div
-                        className="flex size-12 shrink-0 items-center justify-center rounded-xl"
-                        style={{ background: accentColor + '18' }}
-                      >
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <circle cx="12" cy="12" r="10" stroke={accentColor} strokeWidth="2" />
-                          <path d="M8 12h8M12 8v8" stroke={accentColor} strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-bold text-foreground">
-                        {selectedRecord.address || `Válvula ${typeLabel}`}
-                      </p>
-                      <p className="text-xs font-semibold" style={{ color: accentColor }}>
-                        Válvula {typeLabel}
-                      </p>
-                    </div>
-                    {!selectedRecord.photos[0] && (
-                      <button
-                        onClick={() => setSelectedRecord(null)}
-                        aria-label="Fechar"
-                        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted-foreground/20"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Chips de info */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
-                      ⌀ {selectedRecord.diameterMm} mm
-                    </span>
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
-                      {materialLabel}
-                    </span>
-                    {isPending && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                        <Clock className="size-3" /> Pendente
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Botões de ação */}
-                  <div className="mt-4 flex gap-2">
-                    {isSynced && (
-                      <button
-                        onClick={() => { setSelectedRecord(null); navigate(`/records/${selectedRecord.id}`) }}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-sm font-bold text-white"
-                        style={{ background: accentColor }}
-                      >
-                        <FileText className="size-4" /> Ver detalhes
-                      </button>
-                    )}
-                    <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${selectedRecord.latitude},${selectedRecord.longitude}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setSelectedRecord(null)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-lime-50 px-1 py-2.5 text-center text-sm font-bold text-lime-800 no-underline"
-                    >
-                      <Navigation className="size-4" /> Como chegar
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </>
-        )
-      })()}
-
-      <p className="pointer-events-none absolute bottom-2.5 left-2 z-[1] select-none rounded bg-white/85 px-2 py-0.5 text-xs font-semibold text-black/65">
-        Desenvolvido por: Gabriel Jorge Lóh - 2026
-      </p>
-
-      <MapView
-        records={allRecords}
-        userLocation={userLocation}
-        onRecordClick={handleRecordClick}
-        onMapClick={role === 'admin' ? handleMapClick : undefined}
-        focusLocation={focusLocation}
-      />
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs"><span className={`inline-flex items-center gap-1 ${selectedRecord.status === 'synced' ? 'text-muted-foreground' : 'text-amber-700'}`}>{selectedRecord.status === 'synced' ? <Check className="size-3.5" /> : <Clock className="size-3.5" />}{selectedRecord.status === 'synced' ? 'Sincronizado' : selectedRecord.status === 'error' ? 'Falha no envio' : 'Salvo no dispositivo'}</span>{selectedRecord.distance_meters != null && <span className="text-muted-foreground">{selectedRecord.distance_meters < 1000 ? `${Math.round(selectedRecord.distance_meters)} m` : `${(selectedRecord.distance_meters / 1000).toFixed(1)} km`} de você</span>}</div>
+        <div className="mt-4 grid grid-cols-2 gap-2"><Button className="h-12" onClick={() => navigate(selectedRecord.id.startsWith('local-') ? '/list' : `/records/${selectedRecord.id}`)}><FileText className="size-4" />{selectedRecord.id.startsWith('local-') ? 'Ver na lista' : 'Ver detalhes'}</Button><a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedRecord.latitude},${selectedRecord.longitude}`} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-lg border border-border text-sm font-medium text-primary"><Navigation className="size-4" /> Como chegar</a></div>
+      </section>}
+      <Dialog open={point !== null} onOpenChange={(open) => { if (!open) setPoint(null) }}><DialogContent><DialogHeader><DialogTitle>Cadastrar neste ponto?</DialogTitle><DialogDescription>Confira a posição selecionada antes de preencher o registro.</DialogDescription></DialogHeader>{point && <div className="overflow-hidden rounded-xl"><MiniMap latitude={point.lat} longitude={point.lng} /></div>}{point && <div className="flex items-center gap-3 rounded-xl bg-primary/5 p-4"><MapPin className="size-5 text-primary" /><p className="font-mono text-sm">{point.lat.toFixed(6)}, {point.lng.toFixed(6)}</p></div>}{!online && <p role="status" className="text-sm text-amber-800">O cadastro de administrador requer conexão.</p>}<DialogFooter><Button variant="outline" onClick={() => setPoint(null)}>Escolher outro ponto</Button><Button disabled={!online} onClick={() => { if (point) { navigate(`/add?lat=${point.lat.toFixed(7)}&lng=${point.lng.toFixed(7)}`); setPoint(null) } }}>Confirmar localização</Button></DialogFooter></DialogContent></Dialog>
+      <MapView records={allRecords} userLocation={userLocation} onRecordClick={handleRecordClick} onMapClick={role === 'admin' ? handleMapClick : undefined} focusLocation={point ?? searchFocus ?? focusLocation} />
     </div>
   )
 }

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
-import { liveQuery } from 'dexie'
+import { PageHeader } from '../components/layout/PageHeader'
+import { useState } from 'react'
+import { RecordFilters } from '../components/record/RecordFilters'
+import { emptyFilters, matchesFilters } from '../lib/recordFilters'
+import { CollectionState } from '../components/record/CollectionState'
+import { useRecordCollection } from '../hooks/useRecordCollection'
 import { Link } from 'react-router-dom'
 import { ChevronRight, MapPin, Trash2 } from 'lucide-react'
-import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
-import { api } from '../services/api'
 import { db } from '../db/db'
-import type { PendingRecord, WaterRecord } from '../types'
+import type { PendingRecord } from '../types'
 
 const TYPE_LABELS: Record<string, string> = {
   gate: 'Gaveta',
@@ -27,19 +29,10 @@ const MATERIAL_LABELS: Record<string, string> = {
 
 const TYPE_COLOR: Record<string, string> = {
   gate: '#1565c0',
-  butterfly: '#6a1b9a',
-  ball: '#00695c',
-  check: '#2e7d32',
-  other: '#4e342e',
-}
-
-const MATERIAL_COLOR: Record<string, { bg: string; text: string }> = {
-  pvc:          { bg: '#e3f2fd', text: '#1565c0' },
-  pvc_defofo:   { bg: '#e0f7fa', text: '#00838f' },
-  pvc_pba:      { bg: '#e8eaf6', text: '#283593' },
-  ferro_fundido:{ bg: '#eceff1', text: '#37474f' },
-  amianto:      { bg: '#ffebee', text: '#b71c1c' },
-  pead:         { bg: '#e8f5e9', text: '#1b5e20' },
+  butterfly: '#1565c0',
+  ball: '#1565c0',
+  check: '#1565c0',
+  other: '#1565c0',
 }
 
 function formatDistance(meters?: number): string {
@@ -68,7 +61,8 @@ function TypeBadge({ type }: { type: string }) {
 }
 
 function MaterialTag({ material }: { material: string }) {
-  const { bg, text } = MATERIAL_COLOR[material] ?? { bg: '#f5f5f5', text: '#616161' }
+  const bg = '#f3f5f7'
+  const text = '#52616e'
   return (
     <span
       className="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
@@ -101,51 +95,23 @@ const SectionHeader = ({ dotClass, children }: { dotClass: string; children: Rea
 
 export function RecordListPage() {
   const { role } = useAuth()
-  const { latitude, longitude } = useGeolocation()
-  const [records, setRecords] = useState<WaterRecord[]>([])
-  const [localRecords, setLocalRecords] = useState<PendingRecord[]>([])
-
-  useEffect(() => {
-    if (role === 'admin') {
-      api.getAllRecords().then(setRecords).catch(() => {})
-    } else {
-      if (latitude == null || longitude == null) return
-      api.getNearbyRecords(latitude, longitude).then(setRecords).catch(() => {})
-    }
-  }, [role, latitude, longitude])
-
-  useEffect(() => {
-    if (role === 'admin') return
-    const subscription = liveQuery(() =>
-      db.pendingRecords.where('status').anyOf(['pending', 'error']).toArray()
-    ).subscribe({
-      next: setLocalRecords,
-      error: () => {},
-    })
-    return () => subscription.unsubscribe()
-  }, [role])
+  const collection = useRecordCollection()
+  const [filters, setFilters] = useState(emptyFilters)
+  const records = collection.records.filter((r) => !r.id.startsWith('local-') && matchesFilters(r, filters))
+  const localRecords = collection.records.filter((r) => r.id.startsWith('local-') && matchesFilters(r, filters)).map((r) => ({ ...r, localId: Number(r.id.slice(6)) }))
 
   async function handleDelete(localId: number) {
     await db.pendingRecords.delete(localId)
   }
 
-  const hasContent = records.length > 0 || localRecords.length > 0
 
   return (
-    <div className="min-h-dvh bg-muted/40 pb-20">
-      {/* Cabeçalho azul */}
-      <div className="bg-primary px-4 pb-6 pt-4 text-primary-foreground">
-        <h2 className="text-xl font-semibold text-primary-foreground">
-          {role === 'admin' ? 'Todos os registros' : 'Registros'}
-        </h2>
-        {hasContent && (
-          <p className="mt-1 text-sm text-primary-foreground/85">
-            {records.length + localRecords.length} encontrados
-          </p>
-        )}
-      </div>
+    <div className="min-h-full bg-muted/30 pb-8">
+      <PageHeader title={role === "admin" ? "Todos os registros" : "Registros"} subtitle={`${records.length + localRecords.length} encontrados · consulte e acompanhe os cadastros`} />
 
-      <div className="mx-auto max-w-[600px] p-4">
+      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+        <div className="mb-5"><RecordFilters value={filters} onChange={setFilters} /></div>
+        <CollectionState loading={collection.loading} error={collection.error} empty={false} retry={collection.retry} />
         {localRecords.length > 0 && (
           <section className="mb-6">
             <SectionHeader dotClass="bg-amber-500">
@@ -155,7 +121,7 @@ export function RecordListPage() {
               {localRecords.map((r) => (
                 <li
                   key={r.localId}
-                  className="flex items-center gap-3.5 rounded-xl bg-card p-3.5 shadow-sm"
+                  className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-3.5"
                   style={{ borderLeft: `4px solid ${r.status === 'error' ? '#f44336' : '#ff9800'}` }}
                 >
                   <TypeBadge type={r.type} />
@@ -173,7 +139,7 @@ export function RecordListPage() {
                       </span>
                     )}
 
-                    <div className="mt-1.5 flex items-center gap-2">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium text-foreground/80">
                         Diâmetro da rede: {r.diameterMm} mm
                       </span>
@@ -200,11 +166,11 @@ export function RecordListPage() {
           </section>
         )}
 
-        {records.length === 0 && localRecords.length === 0 ? (
+        {records.length === 0 && localRecords.length === 0 && !collection.loading && !collection.error ? (
           <div className="px-4 py-12 text-center text-muted-foreground">
             <MapPin className="mx-auto mb-2 size-10 text-primary/70" />
             <p className="font-medium">Nenhum registro encontrado</p>
-            <p className="mt-1 text-sm">nas proximidades</p>
+            <p className="mt-1 text-sm">Ajuste os filtros ou tente outra busca.</p>
           </div>
         ) : records.length > 0 && (
           <>
@@ -215,7 +181,7 @@ export function RecordListPage() {
               {records.map((r) => (
                 <li
                   key={r.id}
-                  className="rounded-xl bg-card shadow-sm"
+                  className="rounded-xl border border-border bg-card"
                   style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
                 >
                   <Link
@@ -242,7 +208,7 @@ export function RecordListPage() {
                         </span>
                       )}
 
-                      <div className="mt-1.5 flex items-center gap-2">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-foreground/80">
                           Diâmetro da rede: {r.diameterMm} mm
                         </span>

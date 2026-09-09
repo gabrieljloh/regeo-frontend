@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { MapPin } from 'lucide-react'
+import { useOnline } from '../hooks/useOnline'
+import { MapPin, CheckCircle2, Wifi, WifiOff } from 'lucide-react'
 import { RecordForm } from '../components/record/RecordForm'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useGeolocation } from '../hooks/useGeolocation'
@@ -9,15 +10,16 @@ import { db } from '../db/db'
 import { api } from '../services/api'
 import { reverseGeocode } from '../services/geocoding'
 import type { PendingRecord } from '../types'
-import { supabase } from '../services/supabase'
 import { syncPendingRecords } from '../services/sync'
 
 type FormData = Omit<PendingRecord, 'localId' | 'status' | 'authorId' | 'authorName' | 'editHistory'>
 
 export function AddRecordPage() {
-  const { role } = useAuth()
+  const { role, session } = useAuth()
+  const online = useOnline()
+  const [saved, setSaved] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
-  const { latitude, longitude, loading, error } = useGeolocation()
+  const { latitude, longitude, loading, error, accuracy } = useGeolocation()
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -63,7 +65,7 @@ export function AddRecordPage() {
       for (let i = 0; i < data.photoBlobs.length; i++) {
         await api.uploadPhoto(created.id, data.photoBlobs[i], i)
       }
-      navigate('/')
+      setSaved('Registro enviado ao servidor.')
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Erro ao salvar registro. Verifique a conexão e tente novamente.')
       setSubmitting(false)
@@ -74,7 +76,8 @@ export function AddRecordPage() {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = session?.user
+      if (!user) throw new Error('Entre na sua conta para salvar o registro.')
       // Converte os Blobs para ArrayBuffer: Blob guardado no IndexedDB corrompe
       // no iOS (WebKit). O buffer é reconstruído em Blob na hora do sync.
       const photoData = await Promise.all(
@@ -96,19 +99,27 @@ export function AddRecordPage() {
         try {
           await syncPendingRecords()
         } catch (syncErr) {
-          setSubmitError(`Falha na sincronização: ${syncErr instanceof Error ? `${syncErr.name}: ${syncErr.message}` : String(syncErr)}`)
-          setSubmitting(false)
+          console.error(syncErr)
+          setSaved('Registro salvo no dispositivo. O envio está pendente; acompanhe pela lista.')
           return
         }
-      } else {
-        syncPendingRecords().catch(() => {})
       }
-      navigate('/')
+      setSaved(navigator.onLine ? 'Registro enviado ao servidor.' : 'Registro salvo no dispositivo. Será enviado quando a conexão voltar.')
     } catch (err) {
       setSubmitError(err instanceof Error ? `${err.name}: ${err.message}` : 'Erro ao salvar registro. Tente novamente.')
       setSubmitting(false)
     }
   }
+
+  if (saved) return (
+    <div className="mx-auto flex min-h-[65dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center" role="status">
+      <div className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary"><CheckCircle2 className="size-8" /></div>
+      <h2 className="text-xl font-semibold">Registro salvo</h2>
+      <p className="text-sm leading-relaxed text-muted-foreground">{saved}</p>
+      <Link to="/list" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 font-semibold text-white">Ver registros</Link>
+      <Link to="/" className="flex min-h-12 items-center text-sm font-medium text-primary">Voltar ao mapa</Link>
+    </div>
+  )
 
   if (role === 'admin') {
     if (adminLat == null || adminLng == null) {
@@ -128,14 +139,14 @@ export function AddRecordPage() {
     }
 
     return (
-      <div className="pb-20">
+      <div className="min-h-full bg-muted/30">
         <PageHeader
           title="Novo Registro"
           onBack={() => navigate('/')}
           backLabel="Voltar ao mapa"
-          subtitle={`Local: ${adminLat.toFixed(6)}, ${adminLng.toFixed(6)}`}
+          subtitle="Cadastre uma válvula no ponto selecionado."
         />
-        <div className="p-4">
+        <div className="mx-auto max-w-3xl px-4 pt-5">
           {submitError && (
             <p role="alert" className="mb-4 text-sm text-destructive">{submitError}</p>
           )}
@@ -146,6 +157,9 @@ export function AddRecordPage() {
             addressLoading={addressLoading}
             onSubmit={handleSubmitAdmin}
             disabled={submitting}
+            saveBlocked={!online}
+            saveNote={online ? 'Cadastro online · administrador' : 'Conecte-se à internet para salvar.'}
+            locationNote={<><p className="font-medium text-primary">Ponto selecionado no mapa</p><p className="mt-1 font-mono text-xs">{adminLat.toFixed(6)}, {adminLng.toFixed(6)}</p></>}
           />
         </div>
       </div>
@@ -155,18 +169,18 @@ export function AddRecordPage() {
   const gpsStatusMsg = loading
     ? 'Buscando localização GPS…'
     : error
-    ? `GPS indisponível: ${error}. Localização será registrada como (0, 0).`
+    ? 'GPS indisponível. Permita a localização para salvar.'
     : null
 
   return (
-    <div className="pb-20">
+    <div className="min-h-full bg-muted/30">
       <PageHeader
         title="Novo Registro"
         onBack={() => navigate('/')}
         backLabel="Voltar ao mapa"
-        subtitle={gpsStatusMsg ? <span aria-live="polite">{gpsStatusMsg}</span> : undefined}
+        subtitle="Registre as condições encontradas em campo."
       />
-      <div className="p-4">
+      <div className="mx-auto max-w-3xl px-4 pt-5">
         {submitError && (
           <p role="alert" aria-live="polite" className="mb-4 text-sm text-destructive">{submitError}</p>
         )}
@@ -177,6 +191,9 @@ export function AddRecordPage() {
           addressLoading={addressLoading}
           onSubmit={handleSubmitTechnician}
           disabled={submitting}
+          saveBlocked={latitude == null || longitude == null}
+          saveNote={latitude == null || longitude == null ? 'Aguardando localização para salvar.' : online ? 'Ao salvar, o registro será enviado ao servidor.' : 'Sem conexão · o registro ficará salvo neste dispositivo.'}
+          locationNote={<><div className="flex items-center justify-between gap-2"><span className="font-medium text-primary">{gpsStatusMsg || 'Localização GPS obtida'}</span>{online ? <Wifi className="size-4 shrink-0" aria-label="Com conexão" /> : <WifiOff className="size-4 shrink-0" aria-label="Sem conexão" />}</div>{latitude != null && longitude != null && <p className="mt-1 text-xs text-muted-foreground">{latitude.toFixed(6)}, {longitude.toFixed(6)}{accuracy != null && ` · Precisão aproximada: ${Math.round(accuracy)} m`}</p>}</>}
         />
       </div>
     </div>

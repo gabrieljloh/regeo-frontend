@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react'
 import type { ValveType, PipeMaterial, AccessCondition, OpeningStatus, PendingRecord } from '../../types'
+import { MapPin, Camera, Wrench, LoaderCircle, Save } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { PhotoPreview } from './PhotoPreview'
+import { MiniMap } from '../map/MiniMap'
 import { PhotoCapture } from './PhotoCapture'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +34,9 @@ interface RecordFormProps {
   submitLabel?: string
   onSubmit: (data: FormData) => void
   disabled?: boolean
+  locationNote?: ReactNode
+  saveNote?: string
+  saveBlocked?: boolean
 }
 
 // Radix Select não aceita value="" — sentinela para "não informado"
@@ -50,6 +57,9 @@ export function RecordForm({
   submitLabel = 'Salvar registro',
   onSubmit,
   disabled = false,
+  locationNote,
+  saveNote = 'Confira os dados antes de salvar.',
+  saveBlocked = false,
 }: RecordFormProps) {
   const [address, setAddress] = useState(initialAddress ?? '')
   const [type, setType] = useState<ValveType>(initialType ?? 'gate')
@@ -63,7 +73,7 @@ export function RecordForm({
   const [photoBlobs, setPhotoBlobs] = useState<Blob[]>([])
 
   useEffect(() => {
-    if (initialAddress) setAddress(initialAddress)
+    if (initialAddress) setAddress((current) => current || initialAddress)
   }, [initialAddress])
 
   function handleCapture(blob: Blob) {
@@ -72,6 +82,7 @@ export function RecordForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (disabled || saveBlocked) return
     if (diameterMm < 0 || diameterMm > 2000) {
       setDiameterError('O diâmetro deve estar entre 0 e 2000 mm')
       return
@@ -95,11 +106,12 @@ export function RecordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <PhotoCapture onCapture={handleCapture} />
-      {photoBlobs.length > 0 && (
-        <p className="text-sm text-muted-foreground">{photoBlobs.length} foto(s) capturada(s)</p>
-      )}
+    <form onSubmit={handleSubmit} className="record-form mx-auto flex max-w-3xl flex-col gap-5">
+      <fieldset disabled={disabled} className="min-w-0 rounded-2xl border border-border bg-white p-4 sm:p-6">
+        <legend className="sr-only">Localização</legend>
+        <div className="mb-4 flex items-center gap-3"><MapPin className="size-5 text-primary" /><h3 className="text-base font-semibold">Localização</h3></div>
+        {locationNote && <div className="mb-4 rounded-xl bg-primary/5 p-3 text-sm" aria-live="polite">{locationNote}</div>}
+        {Number.isFinite(latitude) && Number.isFinite(longitude) && (latitude !== 0 || longitude !== 0) && <div className="mb-4 overflow-hidden rounded-xl"><MiniMap latitude={latitude} longitude={longitude} /></div>}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="address">Endereço</Label>
@@ -113,15 +125,32 @@ export function RecordForm({
             className={addressLoading ? 'pr-8' : undefined}
           />
           {addressLoading && (
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">⏳</span>
+            <LoaderCircle aria-label="Buscando endereço" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 motion-safe:animate-spin text-muted-foreground" />
           )}
         </div>
       </div>
 
+      </fieldset>
+
+      <fieldset disabled={disabled} className="min-w-0 rounded-2xl border border-border bg-white p-4 sm:p-6">
+        <legend className="sr-only">Fotos do registro</legend>
+        <div className="mb-1 flex items-center gap-3"><Camera className="size-5 text-primary" /><h3 className="text-base font-semibold">Fotos do registro</h3><span className="ml-auto text-xs text-muted-foreground">{photoBlobs.length} selecionadas</span></div>
+        <p className="mb-4 text-sm text-muted-foreground">Mostre a válvula e uma referência do local.</p>
+        <PhotoCapture onCapture={handleCapture} disabled={disabled} />
+        {photoBlobs.length > 0 && <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {photoBlobs.map((blob, index) => <PhotoPreview key={index} blob={blob} index={index} disabled={disabled} onRemove={() => setPhotoBlobs((photos) => photos.filter((_, i) => i !== index))} />)}
+        </div>}
+      </fieldset>
+
+      <fieldset disabled={disabled} className="min-w-0 rounded-2xl border border-border bg-white p-4 sm:p-6">
+        <legend className="sr-only">Dados técnicos</legend>
+        <div className="mb-1 flex items-center gap-3"><Wrench className="size-5 text-primary" /><h3 className="text-base font-semibold">Dados técnicos</h3></div>
+        <p className="mb-5 text-sm text-muted-foreground">Identifique a rede e a condição da válvula.</p>
+        <div className="grid gap-5 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
-        <Label>Tipo de registro</Label>
+        <Label htmlFor="valve-type">Tipo de registro</Label>
         <Select value={type} onValueChange={(v) => setType(v as ValveType)}>
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="valve-type" className="min-h-12 w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="gate">Gaveta</SelectItem>
             <SelectItem value="butterfly">Borboleta</SelectItem>
@@ -150,9 +179,9 @@ export function RecordForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Material da rede</Label>
+        <Label htmlFor="pipe-material">Material da rede</Label>
         <Select value={material} onValueChange={(v) => setMaterial(v as PipeMaterial)}>
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="pipe-material" className="min-h-12 w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ferro_fundido">Ferro Fundido</SelectItem>
             <SelectItem value="pvc">PVC Soldável</SelectItem>
@@ -165,12 +194,12 @@ export function RecordForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Condição de acesso</Label>
+        <Label htmlFor="access-condition">Condição de acesso</Label>
         <Select
           value={accessCondition || NONE}
           onValueChange={(v) => setAccessCondition(v === NONE ? '' : (v as AccessCondition))}
         >
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="access-condition" className="min-h-12 w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>— Não informado —</SelectItem>
             <SelectItem value="accessible">Acessível</SelectItem>
@@ -180,7 +209,7 @@ export function RecordForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Posição da válvula</Label>
+        <Label htmlFor="opening-status">Posição da válvula</Label>
         <Select
           value={openingStatus || NONE}
           onValueChange={(v) => {
@@ -188,7 +217,7 @@ export function RecordForm({
             if (v !== 'partially_open') setTurnsOpen('')
           }}
         >
-          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="opening-status" className="min-h-12 w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>— Não informado —</SelectItem>
             <SelectItem value="fully_open">Totalmente aberta</SelectItem>
@@ -214,7 +243,7 @@ export function RecordForm({
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
         <Label htmlFor="observations">Observações</Label>
         <Textarea
           id="observations"
@@ -225,9 +254,17 @@ export function RecordForm({
         />
       </div>
 
-      <Button type="submit" disabled={disabled} className="w-full">
-        {disabled ? 'Salvando…' : submitLabel}
-      </Button>
+        </div>
+      </fieldset>
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-white/95 px-4 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-t-xl">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-muted-foreground">{saveNote}</p>
+          <Button type="submit" disabled={disabled || saveBlocked} className="h-12 w-full px-6 sm:w-auto">
+            {disabled ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <Save className="size-4" />}
+            {disabled ? 'Salvando…' : submitLabel}
+          </Button>
+        </div>
+      </div>
     </form>
   )
 }

@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { PageHeader } from '../components/layout/PageHeader'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, FileText, Search } from 'lucide-react'
-import { api } from '../services/api'
-import { useGeolocation } from '../hooks/useGeolocation'
-import { useAuth } from '../contexts/AuthContext'
+import { useRecordCollection } from '../hooks/useRecordCollection'
+import { RecordFilters } from '../components/record/RecordFilters'
+import { emptyFilters, matchesFilters } from '../lib/recordFilters'
+import { CollectionState } from '../components/record/CollectionState'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -12,8 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { WaterRecord, ValveType, PipeMaterial, RecordStatus } from '../types'
-
+import type { PipeMaterial, RecordStatus } from '../types'
 const CITY_RADIUS = 50000
 
 const TYPE_LABELS: Record<string, string> = {
@@ -35,15 +36,15 @@ const MATERIAL_LABELS: Record<string, string> = {
 
 const TYPE_COLOR: Record<string, string> = {
   gate: '#1565c0',
-  butterfly: '#6a1b9a',
-  ball: '#00695c',
-  check: '#2e7d32',
-  other: '#4e342e',
+  butterfly: '#1565c0',
+  ball: '#1565c0',
+  check: '#1565c0',
+  other: '#1565c0',
 }
 
 const STATUS_CONFIG: Record<RecordStatus, { label: string; bg: string; color: string; icon: string }> = {
-  synced:  { label: 'Sincronizado', bg: '#e8f5e9', color: '#2e7d32', icon: '✓' },
-  pending: { label: 'Pendente',     bg: '#fff3e0', color: '#e65100', icon: '⏳' },
+  synced:  { label: 'Sincronizado', bg: '#e8f5e9', color: '#1565c0', icon: '✓' },
+  pending: { label: 'Pendente',     bg: '#fff3e0', color: '#e65100', icon: '' },
   error:   { label: 'Erro',         bg: '#fce4ec', color: '#c62828', icon: '✕' },
 }
 
@@ -51,11 +52,8 @@ const ALL = 'all'
 
 function SummaryCard({ label, value, color, icon }: { label: string; value: number; color: string; icon: string }) {
   return (
-    <div
-      className="flex-1 rounded-xl bg-card px-3 py-3.5 text-center shadow-sm"
-      style={{ borderTop: `3px solid ${color}` }}
-    >
-      <div className="mb-0.5 text-lg">{icon}</div>
+    <div className="min-w-0 rounded-xl border border-border bg-card px-3 py-4 text-left">
+      {icon && <div className="mb-0.5 text-lg">{icon}</div>}
       <div className="text-2xl font-bold leading-tight" style={{ color }}>{value}</div>
       <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
     </div>
@@ -64,7 +62,7 @@ function SummaryCard({ label, value, color, icon }: { label: string; value: numb
 
 function TypeBar({ type, count, total }: { type: string; count: number; total: number }) {
   const pct = total > 0 ? (count / total) * 100 : 0
-  const color = TYPE_COLOR[type] ?? '#9e9e9e'
+  const color = '#1976d2'
   return (
     <div className="flex items-center gap-2.5">
       <span className="w-20 shrink-0 text-sm font-medium text-foreground/80">
@@ -79,50 +77,47 @@ function TypeBar({ type, count, total }: { type: string; count: number; total: n
 }
 
 export function ReportsPage() {
-  const { role } = useAuth()
-  const { latitude, longitude, loading: geoLoading } = useGeolocation()
-  const [records, setRecords] = useState<WaterRecord[]>([])
-  const [filterType, setFilterType] = useState<ValveType | ''>('')
+  // Relatório = registros existentes no servidor. Cadastros locais ainda não
+  // sincronizados não entram nos totais nem na exportação (evita IDs local-N).
+  const { records, loading, error, retry } = useRecordCollection(CITY_RADIUS, { includeLocal: false })
+  const [filters, setFilters] = useState(emptyFilters)
+  const filterType = filters.type
+  const [from, setFrom] = useState('')
+  const [until, setUntil] = useState('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
+  const [exportError, setExportError] = useState('')
   const [generatingPdf, setGeneratingPdf] = useState(false)
-
-  useEffect(() => {
-    if (role === 'admin') {
-      api.getAllRecords().then(setRecords).catch(() => {})
-      return
-    }
-    if (latitude == null || longitude == null) return
-    api.getNearbyRecords(latitude, longitude, CITY_RADIUS).then(setRecords).catch(() => {})
-  }, [role, latitude, longitude])
 
   const filtered = useMemo(
     () => records.filter((r) => {
-      if (filterType && r.type !== filterType) return false
+      if (!matchesFilters(r, filters)) return false
+      if (from && r.createdAt < new Date(`${from}T00:00:00`).toISOString()) return false
+      if (until && r.createdAt > new Date(`${until}T23:59:59.999`).toISOString()) return false
       if (filterMaterial && r.material !== filterMaterial) return false
       return true
     }),
-    [records, filterType, filterMaterial],
+    [records, filters, filterMaterial, from, until],
   )
 
   const totals = useMemo(() => ({
-    total: records.length,
-    synced: records.filter((r) => r.status === 'synced').length,
-    pending: records.filter((r) => r.status === 'pending').length,
-    error: records.filter((r) => r.status === 'error').length,
-  }), [records])
+    total: filtered.length,
+    synced: filtered.filter((r) => r.status === 'synced').length,
+    pending: filtered.filter((r) => r.status === 'pending').length,
+    error: filtered.filter((r) => r.status === 'error').length,
+  }), [filtered])
 
   const byType = useMemo(
-    () => records.reduce<Record<string, number>>((acc, r) => {
+    () => filtered.reduce<Record<string, number>>((acc, r) => {
       acc[r.type] = (acc[r.type] ?? 0) + 1
       return acc
     }, {}),
-    [records],
+    [filtered],
   )
 
   function exportCSV() {
     const header = ['id', 'endereço', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
     const rows = filtered.map((r) =>
-      [r.id, `"${r.address ?? ''}"`, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].join(','),
+      [r.id, r.address ?? '', r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].map((value) => { const text = String(value ?? ''); return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"` }).join(','),
     )
     const csv = [header, ...rows].join('\n')
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
@@ -135,6 +130,7 @@ export function ReportsPage() {
   }
 
   async function exportPDF() {
+    setExportError('')
     setGeneratingPdf(true)
     try {
       // Carrega o jspdf sob demanda para não pesar o bundle principal
@@ -155,73 +151,30 @@ export function ReportsPage() {
           material: filterMaterial ? (MATERIAL_LABELS[filterMaterial] ?? filterMaterial) : 'Todos',
         },
       })
+    } catch {
+      setExportError('Não foi possível gerar o PDF. Tente novamente.')
     } finally {
       setGeneratingPdf(false)
     }
   }
 
-  if (role !== 'admin' && geoLoading && records.length === 0) {
-    return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
-        <div className="text-3xl">📡</div>
-        <p className="font-medium">Aguardando localização…</p>
-        <p className="text-sm">Os registros próximos serão carregados em instantes.</p>
-      </div>
-    )
-  }
-
   return (
-    <div className="min-h-dvh bg-muted/40 pb-20">
-      {/* Cabeçalho azul */}
-      <div className="bg-primary px-4 pb-6 pt-4 text-primary-foreground">
-        <h2 className="text-xl font-semibold text-primary-foreground">Relatórios</h2>
-        {records.length > 0 && (
-          <p className="mt-1 text-sm text-primary-foreground/85">{records.length} registros</p>
-        )}
-      </div>
+    <div className="min-h-full bg-muted/30 pb-8">
+      <PageHeader title="Relatórios" subtitle="Filtre, confira os totais e exporte os registros." />
 
-      <div className="mx-auto max-w-[600px] p-4">
-        {/* Cards de resumo */}
-        <div className="mb-4 flex gap-2">
-          <SummaryCard label="Total" value={totals.total} color="#1976d2" icon="📋" />
-          <SummaryCard label="Sincronizados" value={totals.synced} color="#2e7d32" icon="✅" />
-          <SummaryCard label="Pendentes" value={totals.pending} color="#e65100" icon="⏳" />
-          {totals.error > 0 && (
-            <SummaryCard label="Com erro" value={totals.error} color="#c62828" icon="⚠️" />
-          )}
-        </div>
-
-        {/* Distribuição por tipo */}
-        {Object.keys(byType).length > 0 && (
-          <div className="mb-4 flex flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Por tipo de válvula
-            </p>
-            {Object.entries(byType)
-              .sort(([, a], [, b]) => b - a)
-              .map(([type, count]) => (
-                <TypeBar key={type} type={type} count={count} total={totals.total} />
-              ))}
-          </div>
-        )}
-
+      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+        <CollectionState loading={loading} error={error} empty={false} retry={retry} />
         {/* Filtros + exportar */}
-        <div className="mb-4 flex flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Filtrar</p>
+        <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
+          <h3 className="text-sm font-semibold">Refinar relatório</h3>
+          <RecordFilters value={filters} onChange={setFilters} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="min-w-0 text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
+            <label className="min-w-0 text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Select value={filterType || ALL} onValueChange={(v) => setFilterType(v === ALL ? '' : (v as ValveType))}>
-              <SelectTrigger aria-label="Filtrar por tipo" className="min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Todos os tipos</SelectItem>
-                <SelectItem value="gate">Gaveta</SelectItem>
-                <SelectItem value="butterfly">Borboleta</SelectItem>
-                <SelectItem value="ball">Esfera</SelectItem>
-                <SelectItem value="check">Retenção</SelectItem>
-                <SelectItem value="other">Outro</SelectItem>
-              </SelectContent>
-            </Select>
             <Select value={filterMaterial || ALL} onValueChange={(v) => setFilterMaterial(v === ALL ? '' : (v as PipeMaterial))}>
-              <SelectTrigger aria-label="Filtrar por material da rede" className="min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por material da rede" className="h-12 min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Todos os materiais</SelectItem>
                 <SelectItem value="pvc">PVC Soldável</SelectItem>
@@ -233,18 +186,44 @@ export function ReportsPage() {
               </SelectContent>
             </Select>
           </div>
+          {(from || until || filterMaterial) && <Button variant="ghost" className="min-h-11 self-start" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial('') }}>Limpar todos os filtros</Button>}
           <div className="flex gap-2">
-            <Button onClick={exportCSV} variant="outline" className="flex-1">
+            <Button onClick={exportCSV} disabled={!filtered.length} variant="outline" className="h-12 flex-1">
               <Download className="size-4" /> CSV ({filtered.length})
             </Button>
-            <Button onClick={exportPDF} disabled={generatingPdf} className="flex-1">
+            <Button onClick={exportPDF} disabled={generatingPdf || !filtered.length} className="h-12 flex-1">
               <FileText className="size-4" /> {generatingPdf ? 'Gerando…' : `PDF (${filtered.length})`}
             </Button>
           </div>
         </div>
 
+        {exportError && <p role="alert" className="mb-4 text-sm text-destructive">{exportError}</p>}
+        {/* Cards de resumo */}
+        <div className={`mb-5 grid grid-cols-2 gap-3 ${totals.error > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+          <SummaryCard label="No relatório" value={totals.total} color="#1976d2" icon="" />
+          <SummaryCard label="Sincronizados" value={totals.synced} color="#2e7d32" icon="" />
+          <SummaryCard label="Pendentes" value={totals.pending} color="#e65100" icon="" />
+          {totals.error > 0 && (
+            <SummaryCard label="Com erro" value={totals.error} color="#c62828" icon="" />
+          )}
+        </div>
+
+        {/* Distribuição por tipo */}
+        {Object.keys(byType).length > 0 && (
+          <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Por tipo de válvula
+            </p>
+            {Object.entries(byType)
+              .sort(([, a], [, b]) => b - a)
+              .map(([type, count]) => (
+                <TypeBar key={type} type={type} count={count} total={totals.total} />
+              ))}
+          </div>
+        )}
+
         {/* Lista */}
-        {filtered.length === 0 ? (
+        {filtered.length === 0 && !loading && !error ? (
           <div className="px-4 py-8 text-center text-muted-foreground">
             <Search className="mx-auto mb-2 size-8" />
             <p className="font-medium">Nenhum registro encontrado</p>
@@ -256,11 +235,11 @@ export function ReportsPage() {
               return (
                 <li
                   key={r.id}
-                  className="rounded-xl bg-card shadow-sm"
+                  className="rounded-xl border border-border bg-card"
                   style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
                 >
                   <Link
-                    to={`/records/${r.id}`}
+                    to={r.id.startsWith('local-') ? '/list' : `/records/${r.id}`}
                     className="flex items-center justify-between gap-3 p-3.5 text-inherit no-underline"
                   >
                     <div className="flex min-w-0 flex-col gap-1">

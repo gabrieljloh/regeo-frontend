@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+.record-form input:not([type="file"]), .record-form textarea { min-height: 48px; }
+.record-form input, .record-form textarea { scroll-margin-bottom: 130px; }
+.record-form fieldset:disabled { opacity: .7; }
+
 @custom-variant dark (&:is(.dark *));
 
 /* ===== Design tokens (shadcn/ui) — primária = azul da marca #1976d2 ===== */
