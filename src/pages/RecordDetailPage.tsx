@@ -5,6 +5,16 @@ import { MiniMap } from '../components/map/MiniMap'
 import { PhotoLightbox } from '../components/record/PhotoLightbox'
 import { api } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
+import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import type { WaterRecord } from '../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -128,7 +138,7 @@ export function RecordDetailPage() {
             <MapPin className="size-4" /> Ver no mapa
           </button>
 
-          {canModify && !confirmDelete && (
+          {canModify && (
             <>
               <button onClick={() => navigate(`/records/${id}/edit`)} className={headerBtn}>
                 <Pencil className="size-4" /> Editar
@@ -141,24 +151,25 @@ export function RecordDetailPage() {
               </button>
             </>
           )}
-
-          {canModify && confirmDelete && (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-white/90">Tem certeza?</span>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
-              >
-                {deleting ? 'Excluindo…' : 'Confirmar'}
-              </button>
-              <button onClick={() => setConfirmDelete(false)} className={headerBtn}>
-                Cancelar
-              </button>
-            </div>
-          )}
         </div>
       </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={(open) => { if (!open && !deleting) setConfirmDelete(false) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir este registro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O registro{record.address ? ` "${record.address}"` : ''} e suas fotos serão excluídos permanentemente. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
+              {deleting ? 'Excluindo…' : 'Excluir'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="flex flex-col gap-4 p-4">
         {/* Fotos */}

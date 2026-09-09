@@ -8,6 +8,16 @@ import { Link } from 'react-router-dom'
 import { ChevronRight, MapPin, Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../db/db'
+import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import type { PendingRecord } from '../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -97,11 +107,14 @@ export function RecordListPage() {
   const { role } = useAuth()
   const collection = useRecordCollection()
   const [filters, setFilters] = useState(emptyFilters)
+  const [deleteTarget, setDeleteTarget] = useState<{ localId: number; label: string } | null>(null)
   const records = collection.records.filter((r) => !r.id.startsWith('local-') && matchesFilters(r, filters))
   const localRecords = collection.records.filter((r) => r.id.startsWith('local-') && matchesFilters(r, filters)).map((r) => ({ ...r, localId: Number(r.id.slice(6)) }))
 
-  async function handleDelete(localId: number) {
-    await db.pendingRecords.delete(localId)
+  async function handleDelete() {
+    if (!deleteTarget) return
+    await db.pendingRecords.delete(deleteTarget.localId)
+    setDeleteTarget(null)
   }
 
 
@@ -154,7 +167,7 @@ export function RecordListPage() {
                   </div>
 
                   <button
-                    onClick={() => handleDelete(r.localId!)}
+                    onClick={() => setDeleteTarget({ localId: r.localId!, label: r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}` })}
                     aria-label="Excluir registro pendente"
                     className="flex shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground/60 transition-colors hover:bg-red-50 hover:text-red-500"
                   >
@@ -230,6 +243,21 @@ export function RecordListPage() {
           </>
         )}
       </div>
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir cadastro pendente?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget ? `"${deleteTarget.label}" ` : ''}ainda não foi enviado ao servidor. Ao excluir, os dados e as fotos salvos neste dispositivo serão perdidos. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" onClick={handleDelete}>Excluir</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
