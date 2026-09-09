@@ -204,7 +204,7 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
             color: '#1976d2',
           }}
         >
-          <LocateFixed size={20} />
+          <LocateFixed style={{ width: 20, height: 20, flexShrink: 0 }} />
         </button>
       )}
     </div>
