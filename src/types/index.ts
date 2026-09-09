@@ -11,6 +11,7 @@ export type HistoryAction = 'created' | 'updated' | 'photo_added' | 'photo_remov
 export interface EditEntry {
   authorId: string
   authorName: string
+  authorMatricula?: string | null
   editedAt: string
   action: HistoryAction
 }
@@ -33,6 +34,7 @@ export interface WaterRecord {
   updatedAt: string
   authorId: string
   authorName: string
+  authorMatricula?: string | null
   editHistory: EditEntry[]
   distance_meters?: number
 }

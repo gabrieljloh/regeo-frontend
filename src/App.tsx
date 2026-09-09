@@ -9,6 +9,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ReportsPage } from './pages/ReportsPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { LoginPage } from './pages/LoginPage'
+import { SignupPage } from './pages/SignupPage'
 import { useSync } from './hooks/useSync'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import styles from './App.module.css'
@@ -87,6 +88,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<RedirectIfAuth><LoginPage /></RedirectIfAuth>} />
+          <Route path="/signup" element={<RedirectIfAuth><SignupPage /></RedirectIfAuth>} />
           <Route path="/*" element={<RequireAuth><AppLayout /></RequireAuth>} />
         </Routes>
       </AuthProvider>

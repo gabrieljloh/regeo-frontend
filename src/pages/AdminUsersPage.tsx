@@ -34,6 +34,7 @@ interface UserEntry {
   id: string
   name: string
   email: string
+  matricula: string | null
   role: string
   active: boolean
   createdAt: string
@@ -60,6 +61,7 @@ export function AdminUsersPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [matricula, setMatricula] = useState('')
   const [role, setRole] = useState<UserRole>('technician')
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -68,8 +70,10 @@ export function AdminUsersPage() {
   // Edição
   const [editUser, setEditUser] = useState<UserEntry | null>(null)
   const [editName, setEditName] = useState('')
+  const [editMatricula, setEditMatricula] = useState('')
   const [editRole, setEditRole] = useState<UserRole>('technician')
   const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState('')
 
   // Desativação / reativação
   const [deleteTarget, setDeleteTarget] = useState<UserEntry | null>(null)
@@ -92,17 +96,24 @@ export function AdminUsersPage() {
     setSubmitting(true)
     setFormError(null)
     setFormSuccess(false)
+    if (!/^\d+$/.test(matricula)) {
+      setFormError('A matrícula deve conter apenas números.')
+      setSubmitting(false)
+      return
+    }
     try {
-      await api.createUser({ name, email, password, role })
+      await api.createUser({ name, email, password, matricula, role })
       setFormSuccess(true)
       setName('')
       setEmail('')
       setPassword('')
+      setMatricula('')
       setRole('technician')
       setShowForm(false)
       loadUsers()
-    } catch {
-      setFormError('Erro ao criar usuário. Verifique os dados e tente novamente.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setFormError(!msg || msg.startsWith('API error') ? 'Erro ao criar usuário. Verifique os dados e tente novamente.' : msg)
     } finally {
       setSubmitting(false)
     }
@@ -111,22 +122,38 @@ export function AdminUsersPage() {
   function openEdit(u: UserEntry) {
     setEditUser(u)
     setEditName(u.name)
+    setEditMatricula(u.matricula ?? '')
     setEditRole((u.role as UserRole) ?? 'technician')
+    setEditError('')
   }
 
   async function handleSaveEdit() {
     if (!editUser) return
     const isSelf = editUser.id === currentUserId
+    const matricula = editMatricula.trim()
+    setEditError('')
+    if (matricula && !/^\d+$/.test(matricula)) {
+      setEditError('A matrícula deve conter apenas números.')
+      return
+    }
     setEditSaving(true)
     try {
-      // Não envia role ao editar a própria conta (evita auto-rebaixamento)
-      await api.updateUser(editUser.id, isSelf ? { name: editName } : { name: editName, role: editRole })
+      // Não envia role ao editar a própria conta (evita auto-rebaixamento).
+      // Matrícula só é enviada quando informada (não limpa a existente).
+      await api.updateUser(editUser.id, {
+        name: editName,
+        ...(matricula ? { matricula } : {}),
+        ...(isSelf ? {} : { role: editRole }),
+      })
       setUsers((prev) =>
-        prev.map((u) => (u.id === editUser.id ? { ...u, name: editName, role: isSelf ? u.role : editRole } : u)),
+        prev.map((u) => (u.id === editUser.id
+          ? { ...u, name: editName, matricula: matricula || u.matricula, role: isSelf ? u.role : editRole }
+          : u)),
       )
       setEditUser(null)
-    } catch {
-      alert('Erro ao salvar. Tente novamente.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setEditError(!msg || msg.startsWith('API error') ? 'Erro ao salvar. Tente novamente.' : msg)
     } finally {
       setEditSaving(false)
     }
@@ -217,6 +244,19 @@ export function AdminUsersPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-matricula">Matrícula</Label>
+              <Input
+                id="new-matricula"
+                type="text"
+                inputMode="numeric"
+                value={matricula}
+                onChange={(e) => setMatricula(e.target.value.replace(/\D/g, ''))}
+                required
+                placeholder="Somente números"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-password">Senha</Label>
               <Input
                 id="new-password"
@@ -263,7 +303,14 @@ export function AdminUsersPage() {
                     {(u.name?.trim()[0] ?? u.email[0] ?? '?').toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                      {u.matricula && (
+                        <span className="shrink-0 whitespace-nowrap rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary">
+                          Mat. {u.matricula}
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                   </div>
                   <span
@@ -311,7 +358,14 @@ export function AdminUsersPage() {
                       {(u.name?.trim()[0] ?? u.email[0] ?? '?').toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-foreground">{u.name || u.email}</p>
+                        {u.matricula && (
+                          <span className="shrink-0 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                            Mat. {u.matricula}
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
@@ -336,9 +390,21 @@ export function AdminUsersPage() {
           </DialogHeader>
           <div className="flex flex-col gap-3.5 py-2">
             <p className="text-sm text-muted-foreground">{editUser?.email}</p>
+            {editError && <p role="alert" className="text-sm text-destructive">{editError}</p>}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-name">Nome</Label>
               <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-matricula">Matrícula</Label>
+              <Input
+                id="edit-matricula"
+                type="text"
+                inputMode="numeric"
+                value={editMatricula}
+                onChange={(e) => setEditMatricula(e.target.value.replace(/\D/g, ''))}
+                placeholder="Somente números"
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Perfil</Label>

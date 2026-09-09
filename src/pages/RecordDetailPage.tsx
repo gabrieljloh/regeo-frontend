@@ -128,6 +128,7 @@ export function RecordDetailPage() {
         )}
         <p className="mt-1 text-sm text-white/85">
           Cadastrado em {new Date(record.createdAt).toLocaleDateString('pt-BR')} por {record.authorName || '—'}
+          {record.authorMatricula && ` (Mat. ${record.authorMatricula})`}
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -261,7 +262,9 @@ export function RecordDetailPage() {
                     <span className="text-xs font-bold uppercase tracking-wide" style={{ color }}>
                       {label}
                     </span>
-                    <span className="truncate text-sm font-medium">{entry.authorName || 'Técnico'}</span>
+                    <span className="truncate text-sm font-medium">
+                      {entry.authorName || 'Técnico'}{entry.authorMatricula && ` · Mat. ${entry.authorMatricula}`}
+                    </span>
                   </div>
                   <span className="mt-0.5 shrink-0 whitespace-nowrap text-xs text-muted-foreground">
                     {new Date(entry.editedAt).toLocaleString('pt-BR')}
