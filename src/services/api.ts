@@ -221,7 +221,7 @@ export const api = {
   createUser: (body: { name: string; email: string; password: string; matricula: string; role: 'admin' | 'technician' }) =>
     apiFetch<{ id: string }>('/admin/users', { method: 'POST', body: JSON.stringify(body) }),
 
-  updateUser: (id: string, body: { name?: string; role?: 'admin' | 'technician' }) =>
+  updateUser: (id: string, body: { name?: string; matricula?: string; role?: 'admin' | 'technician' }) =>
     apiFetch<{ id: string }>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
   deleteUser: (id: string) =>
