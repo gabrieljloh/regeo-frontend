@@ -24,8 +24,12 @@ const FAKE_SESSION = {
 }
 
 // Mock Supabase auth and API calls so tests run fully offline.
-export async function mockAuth(page: Page) {
+export async function mockAuth(page: Page, role: 'admin' | 'technician' = 'technician') {
   const supabaseBase = `https://${PROJECT_REF}.supabase.co`
+
+  await page.route(`${supabaseBase}/rest/v1/profiles**`, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ role }) })
+  )
 
   // Return the fake session on every auth check
   await page.route(`${supabaseBase}/auth/v1/user`, (route) =>

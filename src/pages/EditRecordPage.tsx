@@ -108,14 +108,14 @@ export function EditRecordPage() {
   )
 
   return (
-    <div className="pb-20">
+    <div className="min-h-full bg-muted/30">
       <PageHeader
         title="Editar registro"
         onBack={() => navigate(-1)}
         subtitle={record.address || `Válvula — ${record.type}`}
       />
 
-      <div className="flex flex-col gap-4 p-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-5">
         {/* Fotos atuais — apenas admin pode remover */}
         {role === 'admin' && photos.length > 0 && (
           <div>

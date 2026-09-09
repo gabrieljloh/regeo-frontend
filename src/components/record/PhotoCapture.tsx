@@ -3,12 +3,13 @@ import { Camera, Images } from 'lucide-react'
 
 interface PhotoCaptureProps {
   onCapture: (blob: Blob) => void
+  disabled?: boolean
 }
 
 const labelClass =
-  'inline-flex cursor-pointer items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10'
+  'relative flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 focus-within:ring-2 focus-within:ring-primary has-disabled:opacity-50'
 
-export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
+export function PhotoCapture({ onCapture, disabled = false }: PhotoCaptureProps) {
   function handleFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = e.target.files
     if (files) {
@@ -28,7 +29,9 @@ export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
           type="file"
           accept="image/*"
           capture="environment"
-          className="hidden"
+          aria-label="Tirar foto"
+          disabled={disabled}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
           onChange={handleFiles}
         />
       </label>
@@ -38,7 +41,9 @@ export function PhotoCapture({ onCapture }: PhotoCaptureProps) {
           type="file"
           accept="image/*"
           multiple
-          className="hidden"
+          aria-label="Selecionar fotos da galeria"
+          disabled={disabled}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
           onChange={handleFiles}
         />
       </label>

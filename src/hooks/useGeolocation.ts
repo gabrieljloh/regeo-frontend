@@ -5,6 +5,7 @@ interface GeolocationState {
   longitude: number | null
   error: string | null
   loading: boolean
+  accuracy: number | null
 }
 
 export function useGeolocation() {
@@ -13,6 +14,7 @@ export function useGeolocation() {
     longitude: null,
     error: null,
     loading: true,
+    accuracy: null,
   })
 
   useEffect(() => {
@@ -25,6 +27,7 @@ export function useGeolocation() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) =>
         setState({
+          accuracy: coords.accuracy,
           latitude: coords.latitude,
           longitude: coords.longitude,
           error: null,
@@ -38,6 +41,7 @@ export function useGeolocation() {
     const id = navigator.geolocation.watchPosition(
       ({ coords }) =>
         setState({
+          accuracy: coords.accuracy,
           latitude: coords.latitude,
           longitude: coords.longitude,
           error: null,

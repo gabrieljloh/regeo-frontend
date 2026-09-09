@@ -56,7 +56,7 @@ function AppLayout() {
     <div className={styles.layout}>
       <main className={styles.main}>
         {/* MapPage fica sempre montado; estado e mapa persistem entre navegações */}
-        <div className={`absolute inset-0 ${isMapRoute ? 'visible pointer-events-auto' : 'invisible pointer-events-none'}`}>
+        <div className={`absolute inset-0 ${isMapRoute ? '' : 'hidden'}`}>
           <MapPage />
         </div>
 

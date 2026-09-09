@@ -15,6 +15,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, onBack, backLabel = 'Voltar', className, children }: PageHeaderProps) {
   return (
     <div className={className ?? 'bg-primary px-4 pb-6 pt-4 text-primary-foreground'}>
+      <div className="mx-auto max-w-3xl">
       {onBack && (
         <button
           onClick={onBack}
@@ -26,6 +27,7 @@ export function PageHeader({ title, subtitle, onBack, backLabel = 'Voltar', clas
       <h2 className="text-xl font-semibold text-primary-foreground">{title}</h2>
       {subtitle && <div className="mt-1 text-sm text-primary-foreground/85">{subtitle}</div>}
       {children}
+      </div>
     </div>
   )
 }
