@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../services/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -86,6 +86,11 @@ export function LoginPage() {
           <Button type="submit" disabled={loading} className="mt-1 w-full">
             {loading ? 'Entrando…' : 'Entrar'}
           </Button>
+
+          <p className="text-center text-sm text-muted-foreground">
+            Primeiro acesso?{' '}
+            <Link to="/signup" className="font-semibold text-primary">Criar conta</Link>
+          </p>
         </form>
       </Card>
 

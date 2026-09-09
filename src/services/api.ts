@@ -13,7 +13,12 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       ...init?.headers,
     },
   })
-  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  if (!res.ok) {
+    // Propaga a mensagem do backend (Nest: { message }) quando houver.
+    const data = await res.clone().json().catch(() => null)
+    const msg = data && (Array.isArray(data.message) ? data.message[0] : data.message)
+    throw new Error(msg || `API error: ${res.status}`)
+  }
   if (res.status === 204) return undefined as T
   return res.json()
 }
@@ -74,6 +79,7 @@ function toNearbyRecord(raw: any): WaterRecord {
     updatedAt: raw.updated_at,
     authorId: raw.author_id,
     authorName: raw.author_name ?? '',
+    authorMatricula: raw.author_matricula ?? null,
     photos: raw.photo_url ? [raw.photo_url] : [],
     editHistory: [],
     distance_meters: raw.distance_meters,
@@ -100,11 +106,13 @@ function toDetailRecord(raw: any): WaterRecord {
     updatedAt: raw.updatedAt ?? raw.updated_at,
     authorId: raw.authorId ?? raw.author_id,
     authorName: raw.author?.name ?? '',
+    authorMatricula: raw.author?.matricula ?? null,
     photos: (raw.photos ?? []).map((p: any) => p.publicUrl ?? p.public_url ?? '').filter(Boolean),
     editHistory: (raw.history ?? [])
       .map((h: any) => ({
         authorId: h.authorId ?? h.author_id,
         authorName: h.author?.name ?? '',
+        authorMatricula: h.author?.matricula ?? null,
         editedAt: h.createdAt ?? h.created_at,
         action: h.action ?? 'updated',
       }))
@@ -191,10 +199,26 @@ export const api = {
   deletePhoto: (recordId: string, photoId: string) =>
     apiFetch<void>(`/records/${recordId}/photos/${photoId}`, { method: 'DELETE' }),
 
-  listUsers: () =>
-    apiFetch<{ id: string; name: string; email: string; role: string; active: boolean; createdAt: string }[]>('/admin/users'),
+  // Auto-cadastro público (sem sessão). Extrai a mensagem do backend (Nest)
+  // para exibir o motivo real (e-mail/matrícula já em uso, etc.).
+  signup: async (body: { name: string; email: string; password: string; matricula: string }) => {
+    const res = await fetch(`${BASE_URL}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => null)
+      const msg = data && (Array.isArray(data.message) ? data.message[0] : data.message)
+      throw new Error(msg || 'Não foi possível criar a conta. Tente novamente.')
+    }
+    return res.json() as Promise<{ id: string }>
+  },
 
-  createUser: (body: { name: string; email: string; password: string; role: 'admin' | 'technician' }) =>
+  listUsers: () =>
+    apiFetch<{ id: string; name: string; email: string; matricula: string | null; role: string; active: boolean; createdAt: string }[]>('/admin/users'),
+
+  createUser: (body: { name: string; email: string; password: string; matricula: string; role: 'admin' | 'technician' }) =>
     apiFetch<{ id: string }>('/admin/users', { method: 'POST', body: JSON.stringify(body) }),
 
   updateUser: (id: string, body: { name?: string; role?: 'admin' | 'technician' }) =>
