@@ -105,6 +105,18 @@ test.describe('Formulário de registro — campos técnicos', () => {
     await expect(voltas).toHaveValue('1.5')
   })
 
+  test('Atua como descarga aparece somente quando Totalmente fechada', async ({ page }) => {
+    const label = 'Este registro atua como descarga?'
+    await expect(page.getByText(label, { exact: true })).not.toBeVisible()
+
+    await chooseOption(page, 'Posição da válvula', 'Totalmente fechada')
+    await expect(page.getByText(label, { exact: true })).toBeVisible()
+
+    // Muda para outra posição → some
+    await chooseOption(page, 'Posição da válvula', 'Totalmente aberta')
+    await expect(page.getByText(label, { exact: true })).not.toBeVisible()
+  })
+
   test('formulário inclui todos os campos técnicos esperados', async ({ page }) => {
     // 4 selects Radix: Tipo, Material da rede, Condição de acesso, Posição da válvula
     await expect(page.getByRole('combobox')).toHaveCount(4)
@@ -177,6 +189,15 @@ test.describe('Tela de detalhes — campos técnicos', () => {
     await expect(page.getByText(/volta/)).not.toBeVisible()
   })
 
+  test('exibe "Atua como descarga?" quando totalmente fechada', async ({ page }) => {
+    mockRecordDetail(page, { openingStatus: 'fully_closed', actsAsDischarge: true })
+
+    await page.goto('/records/test-record-id')
+
+    await expect(page.getByText('Atua como descarga?')).toBeVisible()
+    await expect(page.getByText('Sim — descarga da rede')).toBeVisible()
+  })
+
   test('histórico é exibido do mais recente para o mais antigo', async ({ page }) => {
     // Entradas propositalmente fora de ordem no mock (backend não garante ordem)
     mockRecordDetail(page, {
@@ -236,6 +257,15 @@ test.describe('Tela de edição — pré-preenchimento dos campos novos', () => 
     await expectSelectDisplay(page, 'Posição da válvula', '— Não informado —')
     await expect(page.getByLabel('Voltas abertas')).not.toBeVisible()
   })
+
+  test('pré-preenche "Atua como descarga?" ao editar registro fechado', async ({ page }) => {
+    mockRecordDetail(page, { openingStatus: 'fully_closed', actsAsDischarge: true })
+
+    await page.goto('/records/test-record-id/edit')
+    await expect(page.locator('form')).toBeVisible({ timeout: 8000 })
+
+    await expectSelectDisplay(page, 'Este registro atua como descarga?', 'Sim — descarga da rede')
+  })
 })
 
 // ─── Lista — robustez contra null ────────────────────────────────────────────
@@ -273,7 +303,38 @@ test.describe('Lista de registros — robustez', () => {
     await page.goto('/list')
     await expect(page.getByText('Rua sem tipo')).toBeVisible()
 
-    // Página renderiza sem crash (TypeBadge com type null não explode)
+    // Página renderiza sem crash (StateBadge com posição null → N/I, não explode)
     await expect(page.locator('ul')).toBeVisible()
+  })
+
+  test('exibe o selo por posição (REG/DES/FEC/N-I)', async ({ page }) => {
+    await page.context().grantPermissions(['geolocation'])
+    await page.context().setGeolocation({ latitude: -23.5505, longitude: -46.6333 })
+    await mockAuth(page)
+
+    const make = (id: string, address: string, opening_status: string | null, acts_as_discharge: boolean | null) => ({
+      id, address, opening_status, acts_as_discharge,
+      location_wkt: 'POINT(-46.6333 -23.5505)', diameter_mm: '100', type: 'gate', material: 'pvc',
+      author_name: 'Téc', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), distance_meters: 10,
+    })
+    const records = [
+      make('r-open', 'Rua Aberta', 'fully_open', null),
+      make('r-des', 'Rua Descarga', 'fully_closed', true),
+      make('r-fec', 'Rua Fechada', 'fully_closed', false),
+      make('r-ni', 'Rua Sem Posicao', null, null),
+    ]
+    await page.route(/\/api\/v1\/records\/nearby/, (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(records) })
+    )
+
+    await page.goto('/list')
+    await expect(page.getByText('Rua Aberta')).toBeVisible()
+
+    // Selos por posição — uma ocorrência de cada (1 registro por estado). Provam
+    // o mapeamento openingStatus + actsAsDischarge → REG/DES/FEC/N-I.
+    await expect(page.getByText('REG', { exact: true })).toBeVisible()
+    await expect(page.getByText('DES', { exact: true })).toBeVisible()
+    await expect(page.getByText('FEC', { exact: true })).toBeVisible()
+    await expect(page.getByText('N/I', { exact: true })).toBeVisible()
   })
 })

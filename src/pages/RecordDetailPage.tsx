@@ -231,6 +231,9 @@ export function RecordDetailPage() {
               }
             />
           )}
+          {record.openingStatus === 'fully_closed' && (
+            <InfoRow label="Atua como descarga?" value={record.actsAsDischarge ? 'Sim — descarga da rede' : 'Não — fechada por manutenção'} />
+          )}
           {record.observations && (
             <div className="py-3">
               <span className="text-sm font-medium text-muted-foreground">Observações</span>

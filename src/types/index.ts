@@ -29,6 +29,9 @@ export interface WaterRecord {
   accessCondition?: AccessCondition
   openingStatus?: OpeningStatus
   turnsOpen?: number
+  // Quando totalmente fechada: true = atua como descarga da rede; false/undefined
+  // = fechada por manutenção. Base para o selo DES vs FEC.
+  actsAsDischarge?: boolean
   status: RecordStatus
   createdAt: string
   updatedAt: string

@@ -74,6 +74,7 @@ function toNearbyRecord(raw: any): WaterRecord {
     accessCondition: raw.access_condition ?? raw.accessCondition,
     openingStatus: raw.opening_status ?? raw.openingStatus,
     turnsOpen: raw.turns_open != null ? parseFloat(raw.turns_open) : raw.turnsOpen,
+    actsAsDischarge: raw.acts_as_discharge ?? raw.actsAsDischarge ?? undefined,
     status: 'synced',
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
@@ -101,6 +102,7 @@ function toDetailRecord(raw: any): WaterRecord {
     accessCondition: raw.accessCondition ?? raw.access_condition,
     openingStatus: raw.openingStatus ?? raw.opening_status,
     turnsOpen: raw.turnsOpen != null ? parseFloat(raw.turnsOpen) : (raw.turns_open != null ? parseFloat(raw.turns_open) : undefined),
+    actsAsDischarge: raw.actsAsDischarge ?? raw.acts_as_discharge ?? undefined,
     status: 'synced',
     createdAt: raw.createdAt ?? raw.created_at,
     updatedAt: raw.updatedAt ?? raw.updated_at,
@@ -149,6 +151,7 @@ export const api = {
     accessCondition?: string
     openingStatus?: string
     turnsOpen?: number
+    actsAsDischarge?: boolean
   }) =>
     apiFetch<{ id: string; createdAt: string }>(
       '/records',
@@ -164,6 +167,7 @@ export const api = {
     accessCondition?: string
     openingStatus?: string
     turnsOpen?: number
+    actsAsDischarge?: boolean
   }) =>
     apiFetch<any>(`/records/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 

@@ -61,6 +61,7 @@ export function AddRecordPage() {
         accessCondition: data.accessCondition,
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
+        actsAsDischarge: data.actsAsDischarge,
       })
       for (let i = 0; i < data.photoBlobs.length; i++) {
         await api.uploadPhoto(created.id, data.photoBlobs[i], i)

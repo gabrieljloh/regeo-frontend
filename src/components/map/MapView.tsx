@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { LocateFixed } from 'lucide-react'
 import type { FeatureCollection } from 'geojson'
 import type { WaterRecord } from '../../types'
+import { valveStateOf, type ValveState } from '../../lib/recordFilters'
 
 const TYPE_LABELS: Record<string, string> = {
   gate: 'Gaveta', butterfly: 'Borboleta', ball: 'Esfera', check: 'Retenção', other: 'Outro',
@@ -20,8 +21,19 @@ const OPENING_STATUS_LABELS: Record<string, string> = {
 
 const PINS_LAYER = 'record-pins'
 const PINS_SOURCE = 'records'
-const PIN_BLUE = '#1565C0'
-const PIN_ORANGE = '#FF9800'
+
+// Uma imagem de pino por cor. 'pin-orange' = não sincronizado (mantém o sinal
+// offline no mapa); as demais espelham o valveStateConfig (posição da válvula).
+const PIN_COLORS: Record<string, string> = {
+  'pin-blue': '#1565C0',   // aberta (REG)
+  'pin-green': '#2e7d32',  // parcialmente aberta (REG)
+  'pin-red': '#c62828',    // fechada: descarga (DES) ou manutenção (FEC)
+  'pin-gray': '#9e9e9e',   // posição não informada (N/I)
+  'pin-orange': '#FF9800', // pendente/erro de sincronização
+}
+const STATE_PIN: Record<ValveState, string> = {
+  open: 'pin-blue', partial: 'pin-green', discharge: 'pin-red', closed: 'pin-red', unknown: 'pin-gray',
+}
 
 // Gota (teardrop) 2x para nitidez em retina; addImage com pixelRatio 2 exibe em 27x41.
 function pinSvg(color: string): string {
@@ -58,7 +70,8 @@ function toFeatureCollection(records: WaterRecord[]): FeatureCollection {
         geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
         properties: {
           id: r.id,
-          pending: r.status === 'pending' || r.status === 'error' ? 1 : 0,
+          // Não sincronizado → laranja; sincronizado → cor da posição da válvula.
+          pin: (r.status === 'pending' || r.status === 'error') ? 'pin-orange' : STATE_PIN[valveStateOf(r)],
         },
       })),
   }
@@ -136,10 +149,9 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
 
     // Monta fonte GeoJSON + camada de pinos (GPU) uma única vez, após o estilo carregar.
     const setupPins = async () => {
-      await Promise.all([
-        addPinImage(map, 'pin-blue', PIN_BLUE),
-        addPinImage(map, 'pin-orange', PIN_ORANGE),
-      ])
+      await Promise.all(
+        Object.entries(PIN_COLORS).map(([id, color]) => addPinImage(map, id, color)),
+      )
       if (!mapRef.current) return // desmontou durante o await
 
       if (!map.getSource(PINS_SOURCE)) {
@@ -151,7 +163,7 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
           type: 'symbol',
           source: PINS_SOURCE,
           layout: {
-            'icon-image': ['case', ['==', ['get', 'pending'], 1], 'pin-orange', 'pin-blue'],
+            'icon-image': ['get', 'pin'],
             'icon-anchor': 'bottom',
             'icon-size': 1,
             'icon-allow-overlap': true,

@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/layout/PageHeader'
 import { useState } from 'react'
 import { RecordFilters } from '../components/record/RecordFilters'
-import { emptyFilters, matchesFilters } from '../lib/recordFilters'
+import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { Link } from 'react-router-dom'
@@ -20,14 +20,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import type { PendingRecord } from '../types'
 
-const TYPE_LABELS: Record<string, string> = {
-  gate: 'Gaveta',
-  butterfly: 'Borboleta',
-  ball: 'Esfera',
-  check: 'Retenção',
-  other: 'Outro',
-}
-
 const MATERIAL_LABELS: Record<string, string> = {
   pvc: 'PVC Soldável',
   pvc_defofo: 'PVC DEFOFO',
@@ -37,34 +29,26 @@ const MATERIAL_LABELS: Record<string, string> = {
   pead: 'PEAD',
 }
 
-const TYPE_COLOR: Record<string, string> = {
-  gate: '#1565c0',
-  butterfly: '#1565c0',
-  ball: '#1565c0',
-  check: '#1565c0',
-  other: '#1565c0',
-}
-
 function formatDistance(meters?: number): string {
   if (meters == null) return ''
   if (meters < 1000) return `${Math.round(meters)} m`
   return `${(meters / 1000).toFixed(1)} km`
 }
 
-function TypeBadge({ type }: { type: string }) {
-  const color = TYPE_COLOR[type] ?? '#757575'
-  const label = TYPE_LABELS[type] ?? type ?? '?'
+// Selo por POSIÇÃO da válvula (REG/DES/FEC/N-I), com cor do valveStateConfig.
+function StateBadge({ record }: { record: { openingStatus?: string | null; actsAsDischarge?: boolean | null } }) {
+  const cfg = valveStateConfig[valveStateOf(record)]
   return (
     <div
       className="flex size-[46px] shrink-0 flex-col items-center justify-center rounded-xl"
-      style={{ background: color + '18' }}
+      style={{ background: cfg.color + '18' }}
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="10" stroke={color} strokeWidth="2" />
-        <path d="M8 12h8M12 8v8" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="10" stroke={cfg.color} strokeWidth="2" />
+        <path d="M8 12h8M12 8v8" stroke={cfg.color} strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className="mt-0.5 text-[0.55rem] font-bold tracking-wide" style={{ color }}>
-        {label.slice(0, 3).toUpperCase()}
+      <span className="mt-0.5 text-[0.55rem] font-bold tracking-wide" style={{ color: cfg.color }}>
+        {cfg.badge}
       </span>
     </div>
   )
@@ -123,7 +107,7 @@ export function RecordListPage() {
       <PageHeader title={role === "admin" ? "Todos os registros" : "Registros"} subtitle={`${records.length + localRecords.length} encontrados · consulte e acompanhe os cadastros`} />
 
       <div className="mx-auto max-w-3xl p-4 sm:p-6">
-        <div className="mb-5"><RecordFilters value={filters} onChange={setFilters} /></div>
+        <div className="mb-5"><RecordFilters value={filters} onChange={setFilters} categoryField="valveState" /></div>
         <CollectionState loading={collection.loading} error={collection.error} empty={false} retry={collection.retry} />
         {localRecords.length > 0 && (
           <section className="mb-6">
@@ -137,18 +121,18 @@ export function RecordListPage() {
                   className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-3.5"
                   style={{ borderLeft: `4px solid ${r.status === 'error' ? '#f44336' : '#ff9800'}` }}
                 >
-                  <TypeBadge type={r.type} />
+                  <StateBadge record={r} />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[0.95rem] font-semibold text-foreground">
-                        {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
+                        {r.address || valveStateConfig[valveStateOf(r)].label}
                       </span>
                       <SyncStatusBadge status={r.status} />
                     </div>
                     {r.address && (
                       <span className="text-xs text-muted-foreground">
-                        Válvula {TYPE_LABELS[r.type] ?? r.type}
+                        {valveStateConfig[valveStateOf(r)].label}
                       </span>
                     )}
 
@@ -167,7 +151,7 @@ export function RecordListPage() {
                   </div>
 
                   <button
-                    onClick={() => setDeleteTarget({ localId: r.localId!, label: r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}` })}
+                    onClick={() => setDeleteTarget({ localId: r.localId!, label: r.address || valveStateConfig[valveStateOf(r)].label })}
                     aria-label="Excluir registro pendente"
                     className="flex shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground/60 transition-colors hover:bg-red-50 hover:text-red-500"
                   >
@@ -195,18 +179,18 @@ export function RecordListPage() {
                 <li
                   key={r.id}
                   className="rounded-xl border border-border bg-card"
-                  style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
+                  style={{ borderLeft: `4px solid ${valveStateConfig[valveStateOf(r)].color}` }}
                 >
                   <Link
                     to={`/records/${r.id}`}
                     className="flex items-center gap-3.5 p-3.5 text-inherit no-underline"
                   >
-                    <TypeBadge type={r.type} />
+                    <StateBadge record={r} />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[0.95rem] font-semibold text-foreground">
-                          {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
+                          {r.address || valveStateConfig[valveStateOf(r)].label}
                         </span>
                         {r.distance_meters != null && (
                           <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
@@ -217,7 +201,7 @@ export function RecordListPage() {
 
                       {r.address && (
                         <span className="text-xs text-muted-foreground">
-                          Válvula {TYPE_LABELS[r.type] ?? r.type}
+                          {valveStateConfig[valveStateOf(r)].label}
                         </span>
                       )}
 
