@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Download, FileText, Search } from 'lucide-react'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { RecordFilters } from '../components/record/RecordFilters'
-import { emptyFilters, matchesFilters } from '../lib/recordFilters'
+import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, type ValveState } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,14 +34,6 @@ const MATERIAL_LABELS: Record<string, string> = {
   pead: 'PEAD',
 }
 
-const TYPE_COLOR: Record<string, string> = {
-  gate: '#1565c0',
-  butterfly: '#1565c0',
-  ball: '#1565c0',
-  check: '#1565c0',
-  other: '#1565c0',
-}
-
 const STATUS_CONFIG: Record<RecordStatus, { label: string; bg: string; color: string; icon: string }> = {
   synced:  { label: 'Sincronizado', bg: '#e8f5e9', color: '#1565c0', icon: '✓' },
   pending: { label: 'Pendente',     bg: '#fff3e0', color: '#e65100', icon: '' },
@@ -60,13 +52,13 @@ function SummaryCard({ label, value, color, icon }: { label: string; value: numb
   )
 }
 
-function TypeBar({ type, count, total }: { type: string; count: number; total: number }) {
+function StateBar({ state, count, total }: { state: ValveState; count: number; total: number }) {
   const pct = total > 0 ? (count / total) * 100 : 0
-  const color = '#1976d2'
+  const { label, color } = valveStateConfig[state]
   return (
     <div className="flex items-center gap-2.5">
-      <span className="w-20 shrink-0 text-sm font-medium text-foreground/80">
-        {TYPE_LABELS[type] ?? type}
+      <span className="w-28 shrink-0 text-sm font-medium text-foreground/80">
+        {label}
       </span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: color }} />
@@ -81,7 +73,7 @@ export function ReportsPage() {
   // sincronizados não entram nos totais nem na exportação (evita IDs local-N).
   const { records, loading, error, retry } = useRecordCollection(CITY_RADIUS, { includeLocal: false, cacheKey: 'regeo:reports-records' })
   const [filters, setFilters] = useState(emptyFilters)
-  const filterType = filters.type
+  const filterState = filters.valveState
   const [from, setFrom] = useState('')
   const [until, setUntil] = useState('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
@@ -106,18 +98,19 @@ export function ReportsPage() {
     error: filtered.filter((r) => r.status === 'error').length,
   }), [filtered])
 
-  const byType = useMemo(
+  const byState = useMemo(
     () => filtered.reduce<Record<string, number>>((acc, r) => {
-      acc[r.type] = (acc[r.type] ?? 0) + 1
+      const s = valveStateOf(r)
+      acc[s] = (acc[s] ?? 0) + 1
       return acc
     }, {}),
     [filtered],
   )
 
   function exportCSV() {
-    const header = ['id', 'endereço', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
+    const header = ['id', 'endereço', 'situação', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
     const rows = filtered.map((r) =>
-      [r.id, r.address ?? '', r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].map((value) => { const text = String(value ?? ''); return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"` }).join(','),
+      [r.id, r.address ?? '', valveStateConfig[valveStateOf(r)].label, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].map((value) => { const text = String(value ?? ''); return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"` }).join(','),
     )
     const csv = [header, ...rows].join('\n')
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
@@ -138,6 +131,7 @@ export function ReportsPage() {
       await exportRecordsPdf({
         rows: filtered.map((r) => ({
           address: r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`,
+          position: valveStateConfig[valveStateOf(r)].label,
           type: TYPE_LABELS[r.type] ?? r.type,
           diameterMm: r.diameterMm,
           material: MATERIAL_LABELS[r.material] ?? r.material,
@@ -147,7 +141,7 @@ export function ReportsPage() {
         })),
         totals,
         filters: {
-          type: filterType ? (TYPE_LABELS[filterType] ?? filterType) : 'Todos',
+          position: filterState ? valveStateConfig[filterState as ValveState].label : 'Todas',
           material: filterMaterial ? (MATERIAL_LABELS[filterMaterial] ?? filterMaterial) : 'Todos',
         },
       })
@@ -167,7 +161,7 @@ export function ReportsPage() {
         {/* Filtros + exportar */}
         <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
           <h3 className="text-sm font-semibold">Refinar relatório</h3>
-          <RecordFilters value={filters} onChange={setFilters} />
+          <RecordFilters value={filters} onChange={setFilters} categoryField="valveState" />
           <div className="grid grid-cols-2 gap-3">
             <label className="min-w-0 text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
             <label className="min-w-0 text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
@@ -208,16 +202,16 @@ export function ReportsPage() {
           )}
         </div>
 
-        {/* Distribuição por tipo */}
-        {Object.keys(byType).length > 0 && (
+        {/* Distribuição por situação (posição da válvula) */}
+        {Object.keys(byState).length > 0 && (
           <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Por tipo de válvula
+              Por situação da válvula
             </p>
-            {Object.entries(byType)
+            {Object.entries(byState)
               .sort(([, a], [, b]) => b - a)
-              .map(([type, count]) => (
-                <TypeBar key={type} type={type} count={count} total={totals.total} />
+              .map(([state, count]) => (
+                <StateBar key={state} state={state as ValveState} count={count} total={totals.total} />
               ))}
           </div>
         )}
@@ -236,7 +230,7 @@ export function ReportsPage() {
                 <li
                   key={r.id}
                   className="rounded-xl border border-border bg-card"
-                  style={{ borderLeft: `4px solid ${TYPE_COLOR[r.type] ?? '#bdbdbd'}` }}
+                  style={{ borderLeft: `4px solid ${valveStateConfig[valveStateOf(r)].color}` }}
                 >
                   <Link
                     to={r.id.startsWith('local-') ? '/list' : `/records/${r.id}`}
@@ -244,11 +238,11 @@ export function ReportsPage() {
                   >
                     <div className="flex min-w-0 flex-col gap-1">
                       <span className="truncate text-sm font-semibold">
-                        {r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`}
+                        {r.address || valveStateConfig[valveStateOf(r)].label}
                       </span>
                       {r.address && (
                         <span className="text-xs text-muted-foreground">
-                          Válvula {TYPE_LABELS[r.type] ?? r.type}
+                          {valveStateConfig[valveStateOf(r)].label}
                         </span>
                       )}
                       <span className="text-sm text-foreground/70">
