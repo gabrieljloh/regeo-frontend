@@ -105,7 +105,7 @@ const SectionHeader = ({ dotClass, children }: { dotClass: string; children: Rea
 
 export function RecordListPage() {
   const { role } = useAuth()
-  const collection = useRecordCollection()
+  const collection = useRecordCollection(5000, { cacheKey: 'regeo:list-records' })
   const [filters, setFilters] = useState(emptyFilters)
   const [deleteTarget, setDeleteTarget] = useState<{ localId: number; label: string } | null>(null)
   const records = collection.records.filter((r) => !r.id.startsWith('local-') && matchesFilters(r, filters))
