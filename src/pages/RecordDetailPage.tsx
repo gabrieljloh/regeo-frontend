@@ -5,6 +5,7 @@ import { MiniMap } from '../components/map/MiniMap'
 import { PhotoLightbox } from '../components/record/PhotoLightbox'
 import { api } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
+import { valveStateOf, valveStateConfig } from '../lib/recordFilters'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -43,14 +44,6 @@ const OPENING_STATUS_LABELS: Record<string, string> = {
   fully_open: 'Totalmente aberta',
   fully_closed: 'Totalmente fechada',
   partially_open: 'Parcialmente aberta',
-}
-
-const TYPE_COLOR: Record<string, string> = {
-  gate: '#1565c0',
-  butterfly: '#6a1b9a',
-  ball: '#00695c',
-  check: '#2e7d32',
-  other: '#4e342e',
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -94,7 +87,10 @@ export function RecordDetailPage() {
     </div>
   )
 
-  const accentColor = TYPE_COLOR[record.type] ?? '#1976d2'
+  // Cor de destaque = situação/posição da válvula (azul aberto, verde parcial,
+  // vermelho fechado). Sem posição informada → azul da marca (texto branco legível).
+  const state = valveStateOf(record)
+  const accentColor = state === 'unknown' ? '#1976d2' : valveStateConfig[state].color
   const canModify = role === 'admin' || session?.user?.id === record.authorId
 
   async function handleDelete() {
@@ -115,7 +111,7 @@ export function RecordDetailPage() {
 
   return (
     <div className="pb-20">
-      {/* Header — cor de destaque varia por tipo de válvula */}
+      {/* Header — cor de destaque varia pela posição da válvula (situação) */}
       <div className="relative px-4 pb-6 pt-4 text-white" style={{ background: accentColor }}>
         <button onClick={() => navigate(-1)} className={`mb-3 ${headerBtn}`}>
           <ArrowLeft className="size-4" /> Voltar

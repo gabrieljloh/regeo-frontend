@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test'
 import { mockAuth } from './helpers/auth'
 
 const records = [
-  { id: 'one', location_wkt: 'POINT(-49.3 -28.71)', type: 'gate', diameter_mm: 100, material: 'pvc', address: 'Rua Vitória, Centro', author_name: 'Ana', created_at: '2026-09-01T12:00:00Z', distance_meters: 120, photo_url: '/pwa-192x192.png' },
-  { id: 'two', location_wkt: 'POINT(-49.31 -28.72)', type: 'ball', diameter_mm: 50, material: 'pead', address: 'Rua das Flores', author_name: 'João', created_at: '2026-08-01T12:00:00Z', distance_meters: 1500 },
+  { id: 'one', location_wkt: 'POINT(-49.3 -28.71)', type: 'gate', diameter_mm: 100, material: 'pvc', address: 'Rua Vitória, Centro', opening_status: 'fully_open', author_name: 'Ana', created_at: '2026-09-01T12:00:00Z', distance_meters: 120, photo_url: '/pwa-192x192.png' },
+  { id: 'two', location_wkt: 'POINT(-49.31 -28.72)', type: 'ball', diameter_mm: 50, material: 'pead', address: 'Rua das Flores', opening_status: 'fully_closed', author_name: 'João', created_at: '2026-08-01T12:00:00Z', distance_meters: 1500 },
 ]
 
 test.beforeEach(async ({ page, context }) => {
@@ -48,7 +48,8 @@ test('lista busca sem acentos e distingue falha de lista vazia', async ({ page }
 test('relatório atualiza totais e exportação conforme filtros', async ({ page }, info) => {
   await page.goto('/reports')
   await expect(page.getByRole('button', { name: 'CSV (2)' })).toBeEnabled()
-  await page.getByLabel('Tipo de registro', { exact: true }).selectOption('gate')
+  // Filtro de Relatórios agora é por POSIÇÃO da válvula (não tipo)
+  await page.getByLabel('Posição da válvula', { exact: true }).selectOption('open')
   await expect(page.getByRole('button', { name: 'CSV (1)' })).toBeEnabled()
   const metric = page.getByText('No relatório', { exact: true }).locator('..')
   await expect(metric).toContainText('1')
