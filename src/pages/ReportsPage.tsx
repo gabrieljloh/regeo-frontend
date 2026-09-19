@@ -79,7 +79,7 @@ function TypeBar({ type, count, total }: { type: string; count: number; total: n
 export function ReportsPage() {
   // Relatório = registros existentes no servidor. Cadastros locais ainda não
   // sincronizados não entram nos totais nem na exportação (evita IDs local-N).
-  const { records, loading, error, retry } = useRecordCollection(CITY_RADIUS, { includeLocal: false })
+  const { records, loading, error, retry } = useRecordCollection(CITY_RADIUS, { includeLocal: false, cacheKey: 'regeo:reports-records' })
   const [filters, setFilters] = useState(emptyFilters)
   const filterType = filters.type
   const [from, setFrom] = useState('')

@@ -57,9 +57,15 @@ export function useRecordCollection(radius = 5000, options: Options = {}) {
     return () => subscription.unsubscribe()
   }, [userId, includeLocal])
   const retry = useCallback(() => setRevision((v) => v + 1), [])
+  // Stale-while-revalidate: havendo dados para exibir (cache do servidor ou
+  // registros locais), a troca de página é instantânea — o refetch roda em
+  // segundo plano SEM o spinner bloqueante. O erro NÃO é suprimido: se a
+  // atualização falhar, o aviso aparece acima dos dados em cache (o usuário
+  // continua vendo a última versão e sabe que ela pode estar desatualizada).
+  const hasContent = remote.length > 0 || local.length > 0
   return {
     records: [...local, ...remote],
-    loading: loading || (role !== 'admin' && geo.loading),
+    loading: !hasContent && (loading || (role !== 'admin' && geo.loading)),
     error: error || (role !== 'admin' && geo.error ? 'Permita o acesso à localização para consultar os registros próximos.' : ''),
     retry,
     userLocation: geo.latitude != null && geo.longitude != null ? { lat: geo.latitude, lng: geo.longitude } : null,
