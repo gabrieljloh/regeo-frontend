@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage'
 import { SignupPage } from './pages/SignupPage'
 import { useSync } from './hooks/useSync'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import { Toaster } from './components/ui/sonner'
 import styles from './App.module.css'
 
 function LoadingScreen() {
@@ -92,6 +93,9 @@ function App() {
           <Route path="/*" element={<RequireAuth><AppLayout /></RequireAuth>} />
         </Routes>
       </AuthProvider>
+      {/* Toasts globais (ex.: aviso de nova versão do PWA). top-center para não
+          colidir com a barra de navegação inferior. */}
+      <Toaster position="top-center" />
     </BrowserRouter>
   )
 }
