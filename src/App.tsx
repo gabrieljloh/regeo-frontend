@@ -13,6 +13,7 @@ import { SignupPage } from './pages/SignupPage'
 import { useSync } from './hooks/useSync'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { Toaster } from './components/ui/sonner'
+import { WhatsNewDialog } from './components/WhatsNewDialog'
 import styles from './App.module.css'
 
 function LoadingScreen() {
@@ -79,6 +80,8 @@ function AppLayout() {
         )}
       </main>
       <BottomNav />
+      {/* Pop-up de novidades: aparece uma vez após a atualização de versão. */}
+      <WhatsNewDialog />
     </div>
   )
 }
