@@ -31,6 +31,7 @@ interface RecordFormProps {
   initialAccessCondition?: AccessCondition
   initialOpeningStatus?: OpeningStatus
   initialTurnsOpen?: number
+  initialActsAsDischarge?: boolean
   submitLabel?: string
   onSubmit: (data: FormData) => void
   disabled?: boolean
@@ -54,6 +55,7 @@ export function RecordForm({
   initialAccessCondition,
   initialOpeningStatus,
   initialTurnsOpen,
+  initialActsAsDischarge,
   submitLabel = 'Salvar registro',
   onSubmit,
   disabled = false,
@@ -70,6 +72,7 @@ export function RecordForm({
   const [accessCondition, setAccessCondition] = useState<AccessCondition | ''>(initialAccessCondition ?? '')
   const [openingStatus, setOpeningStatus] = useState<OpeningStatus | ''>(initialOpeningStatus ?? '')
   const [turnsOpen, setTurnsOpen] = useState<number | ''>(initialTurnsOpen ?? '')
+  const [actsAsDischarge, setActsAsDischarge] = useState<boolean>(initialActsAsDischarge ?? false)
   const [photoBlobs, setPhotoBlobs] = useState<Blob[]>([])
 
   useEffect(() => {
@@ -98,6 +101,9 @@ export function RecordForm({
       accessCondition: accessCondition || undefined,
       openingStatus: openingStatus || undefined,
       turnsOpen: openingStatus === 'partially_open' && turnsOpen !== '' ? Number(turnsOpen) : undefined,
+      // Só faz sentido quando totalmente fechada; caso contrário envia false
+      // para limpar um valor antigo ao reabrir/editar.
+      actsAsDischarge: openingStatus === 'fully_closed' ? actsAsDischarge : false,
       photoBlobs,
       photos: [],
       createdAt: new Date().toISOString(),
@@ -240,6 +246,22 @@ export function RecordForm({
             onChange={(e) => setTurnsOpen(e.target.value === '' ? '' : Number(e.target.value))}
             placeholder="Ex: 2.5"
           />
+        </div>
+      )}
+
+      {openingStatus === 'fully_closed' && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="acts-as-discharge">Este registro atua como descarga?</Label>
+          <Select
+            value={actsAsDischarge ? 'yes' : 'no'}
+            onValueChange={(v) => setActsAsDischarge(v === 'yes')}
+          >
+            <SelectTrigger id="acts-as-discharge" className="min-h-12 w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="no">Não — fechada por manutenção</SelectItem>
+              <SelectItem value="yes">Sim — descarga da rede</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
 

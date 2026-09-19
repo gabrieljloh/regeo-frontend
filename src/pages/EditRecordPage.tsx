@@ -26,6 +26,7 @@ interface FormData {
   accessCondition?: AccessCondition
   openingStatus?: OpeningStatus
   turnsOpen?: number
+  actsAsDischarge?: boolean
   photoBlobs: Blob[]
 }
 
@@ -83,6 +84,7 @@ export function EditRecordPage() {
         accessCondition: data.accessCondition,
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
+        actsAsDischarge: data.actsAsDischarge,
       })
       for (let i = 0; i < data.photoBlobs.length; i++) {
         await api.uploadPhoto(id, data.photoBlobs[i], i)
@@ -150,6 +152,7 @@ export function EditRecordPage() {
           initialAccessCondition={record.accessCondition ?? undefined}
           initialOpeningStatus={record.openingStatus ?? undefined}
           initialTurnsOpen={record.turnsOpen ?? undefined}
+          initialActsAsDischarge={record.actsAsDischarge ?? undefined}
           submitLabel="Salvar alterações"
           onSubmit={handleSubmit}
           disabled={saving}

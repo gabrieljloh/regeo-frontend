@@ -20,6 +20,7 @@ export async function syncPendingRecords() {
     accessCondition: record.accessCondition,
     openingStatus: record.openingStatus,
     turnsOpen: record.turnsOpen,
+    actsAsDischarge: record.actsAsDischarge,
     localId: syncKey(record),
   }))
 
