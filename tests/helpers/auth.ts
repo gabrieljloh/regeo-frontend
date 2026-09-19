@@ -49,9 +49,15 @@ export async function mockAuth(page: Page, role: 'admin' | 'technician' = 'techn
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
   )
 
-  // Inject the fake session into localStorage before the app boots
+  // Inject the fake session into localStorage before the app boots.
+  // Também marca o pop-up de novidades como já visto (deve casar com
+  // WHATS_NEW_VERSION em src/components/WhatsNewDialog.tsx) para o dialog não
+  // sobrepor as telas durante os testes.
   await page.addInitScript(
-    ({ key, session }) => localStorage.setItem(key, JSON.stringify(session)),
+    ({ key, session }) => {
+      localStorage.setItem(key, JSON.stringify(session))
+      localStorage.setItem('regeo:whatsNewSeen', 'pin-colors-2026-09')
+    },
     { key: STORAGE_KEY, session: FAKE_SESSION }
   )
 }
