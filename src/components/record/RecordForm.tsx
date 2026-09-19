@@ -65,7 +65,7 @@ export function RecordForm({
 }: RecordFormProps) {
   const [address, setAddress] = useState(initialAddress ?? '')
   const [type, setType] = useState<ValveType>(initialType ?? 'gate')
-  const [diameterMm, setDiameterMm] = useState(initialDiameterMm ?? 50)
+  const [diameterMm, setDiameterMm] = useState(String(initialDiameterMm ?? 50))
   const [diameterError, setDiameterError] = useState('')
   const [material, setMaterial] = useState<PipeMaterial>(initialMaterial ?? 'ferro_fundido')
   const [observations, setObservations] = useState(initialObservations ?? '')
@@ -86,7 +86,8 @@ export function RecordForm({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (disabled || saveBlocked) return
-    if (diameterMm < 0 || diameterMm > 2000) {
+    const diameterNum = Number(diameterMm)
+    if (diameterMm === '' || Number.isNaN(diameterNum) || diameterNum < 0 || diameterNum > 2000) {
       setDiameterError('O diâmetro deve estar entre 0 e 2000 mm')
       return
     }
@@ -168,16 +169,19 @@ export function RecordForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="diameter">Diâmetro da rede (mm)</Label>
+        <Label htmlFor="diameter">Diâmetro nominal da rede (mm)</Label>
         <Input
           id="diameter"
-          type="number"
+          type="text"
           inputMode="numeric"
+          pattern="\d*"
           value={diameterMm}
           onChange={(e) => {
-            const val = Number(e.target.value)
+            const val = e.target.value
+            // Aceita apenas dígitos; vazio limpa o campo (sem virar 0)
+            if (val !== '' && !/^\d+$/.test(val)) return
             setDiameterMm(val)
-            setDiameterError(val < 0 || val > 2000 ? 'O diâmetro deve estar entre 0 e 2000 mm' : '')
+            setDiameterError(val !== '' && Number(val) > 2000 ? 'O diâmetro deve estar entre 0 e 2000 mm' : '')
           }}
           required
         />

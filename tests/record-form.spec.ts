@@ -125,7 +125,7 @@ test.describe('Formulário de registro — campos técnicos', () => {
     await expect(page.getByText('Condição de acesso', { exact: true })).toBeVisible()
     await expect(page.getByText('Posição da válvula', { exact: true })).toBeVisible()
     // Campos nativos (label associada por htmlFor)
-    await expect(page.getByLabel('Diâmetro da rede (mm)')).toBeVisible()
+    await expect(page.getByLabel('Diâmetro nominal da rede (mm)')).toBeVisible()
     await expect(page.getByLabel('Observações')).toBeVisible()
   })
 })

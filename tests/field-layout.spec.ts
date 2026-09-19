@@ -113,5 +113,5 @@ test('GPS indisponível bloqueia salvamento mas permite preencher os dados', asy
   })
   await page.goto('/add')
   await expect(page.getByRole('button', { name: 'Salvar registro', exact: true })).toBeDisabled()
-  await expect(page.getByLabel('Diâmetro da rede (mm)')).toBeEnabled()
+  await expect(page.getByLabel('Diâmetro nominal da rede (mm)')).toBeEnabled()
 })
