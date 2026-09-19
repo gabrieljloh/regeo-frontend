@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { LocateFixed } from 'lucide-react'
+import type { FeatureCollection } from 'geojson'
 import type { WaterRecord } from '../../types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -17,6 +18,72 @@ const OPENING_STATUS_LABELS: Record<string, string> = {
   fully_open: 'Totalmente aberta', fully_closed: 'Totalmente fechada', partially_open: 'Parcialmente aberta',
 }
 
+const PINS_LAYER = 'record-pins'
+const PINS_SOURCE = 'records'
+const PIN_BLUE = '#1565C0'
+const PIN_ORANGE = '#FF9800'
+
+// Gota (teardrop) 2x para nitidez em retina; addImage com pixelRatio 2 exibe em 27x41.
+function pinSvg(color: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="54" height="82" viewBox="0 0 27 41">` +
+    `<path d="M13.5 0.5C6.6 0.5 1 6.1 1 13c0 9.2 12.5 27.5 12.5 27.5S26 22.2 26 13C26 6.1 20.4 0.5 13.5 0.5z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
+    `<circle cx="13.5" cy="13" r="4.8" fill="#ffffff"/>` +
+    `</svg>`
+}
+
+// Carrega via HTMLImageElement (decodifica SVG em qualquer navegador — mais
+// confiável que map.loadImage, que pode usar createImageBitmap e falhar com SVG).
+function loadImageEl(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = url
+  })
+}
+
+async function addPinImage(map: maplibregl.Map, id: string, color: string) {
+  if (map.hasImage(id)) return
+  const img = await loadImageEl('data:image/svg+xml;base64,' + btoa(pinSvg(color)))
+  if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 })
+}
+
+function toFeatureCollection(records: WaterRecord[]): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: records
+      .filter((r) => Number.isFinite(r.longitude) && Number.isFinite(r.latitude))
+      .map((r) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
+        properties: {
+          id: r.id,
+          pending: r.status === 'pending' || r.status === 'error' ? 1 : 0,
+        },
+      })),
+  }
+}
+
+function popupHTML(record: WaterRecord): string {
+  const isPending = record.status === 'pending' || record.status === 'error'
+  const typeLabel = TYPE_LABELS[record.type] ?? record.type
+  const materialLabel = MATERIAL_LABELS[record.material] ?? record.material
+  return `
+    <div style="min-width:180px;font-family:inherit;line-height:1.4">
+      <div style="font-weight:600;font-size:0.88rem;color:#212121;margin-bottom:4px">
+        ${record.address || `Válvula ${typeLabel}`}
+      </div>
+      ${record.address ? `<div style="font-size:0.76rem;color:#757575;margin-bottom:6px">Válvula ${typeLabel}</div>` : ''}
+      <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Diâmetro da rede: <strong>${record.diameterMm} mm</strong></div>
+      <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Material da rede: <strong>${materialLabel}</strong></div>
+      ${record.accessCondition ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Condição: <strong>${ACCESS_CONDITION_LABELS[record.accessCondition] ?? record.accessCondition}</strong></div>` : ''}
+      ${record.openingStatus ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Posição: <strong>${OPENING_STATUS_LABELS[record.openingStatus] ?? record.openingStatus}${record.openingStatus === 'partially_open' && record.turnsOpen != null ? ` (${record.turnsOpen} volta${record.turnsOpen !== 1 ? 's' : ''})` : ''}</strong></div>` : ''}
+      ${record.authorName ? `<div style="font-size:0.72rem;color:#9e9e9e;margin-top:6px">${record.authorName}</div>` : ''}
+      ${isPending ? `<div style="font-size:0.72rem;color:#FF9800;font-style:italic;margin-top:4px">Pendente de sincronização</div>` : ''}
+    </div>
+  `
+}
+
 interface MapViewProps {
   records: WaterRecord[]
   userLocation: { lat: number; lng: number } | null
@@ -28,13 +95,17 @@ interface MapViewProps {
 export function MapView({ records, userLocation, onRecordClick, onMapClick, focusLocation }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
-  const markersRef = useRef<maplibregl.Marker[]>([])
-  const popupsRef = useRef<maplibregl.Popup[]>([])
   const userMarkerRef = useRef<maplibregl.Marker | null>(null)
   const centeredRef = useRef(false)
   const onMapClickRef = useRef(onMapClick)
+  // Refs para os handlers da camada (registrados uma vez) sempre lerem o valor atual.
+  const recordsRef = useRef(records)
+  const onRecordClickRef = useRef(onRecordClick)
+  const pinsReadyRef = useRef(false)
 
   useEffect(() => { onMapClickRef.current = onMapClick }, [onMapClick])
+  useEffect(() => { onRecordClickRef.current = onRecordClick }, [onRecordClick])
+  useEffect(() => { recordsRef.current = records }, [records])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -48,13 +119,67 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
 
     map.addControl(new maplibregl.NavigationControl(), 'top-right')
 
+    // Clique no mapa vazio = cadastrar ponto (admin). Se caiu sobre um pino, o
+    // handler da camada trata; aqui ignoramos para não abrir o "cadastrar aqui".
     map.on('click', (e) => {
-      if (onMapClickRef.current) {
-        onMapClickRef.current({ lng: e.lngLat.lng, lat: e.lngLat.lat })
+      if (!onMapClickRef.current) return
+      if (map.getLayer(PINS_LAYER)) {
+        const hits = map.queryRenderedFeatures(e.point, { layers: [PINS_LAYER] })
+        if (hits.length) return
       }
+      onMapClickRef.current({ lng: e.lngLat.lng, lat: e.lngLat.lat })
     })
 
     mapRef.current = map
+
+    const hoverPopup = new maplibregl.Popup({ offset: 36, closeButton: false, closeOnClick: false, maxWidth: '260px' })
+
+    // Monta fonte GeoJSON + camada de pinos (GPU) uma única vez, após o estilo carregar.
+    const setupPins = async () => {
+      await Promise.all([
+        addPinImage(map, 'pin-blue', PIN_BLUE),
+        addPinImage(map, 'pin-orange', PIN_ORANGE),
+      ])
+      if (!mapRef.current) return // desmontou durante o await
+
+      if (!map.getSource(PINS_SOURCE)) {
+        map.addSource(PINS_SOURCE, { type: 'geojson', data: toFeatureCollection(recordsRef.current) })
+      }
+      if (!map.getLayer(PINS_LAYER)) {
+        map.addLayer({
+          id: PINS_LAYER,
+          type: 'symbol',
+          source: PINS_SOURCE,
+          layout: {
+            'icon-image': ['case', ['==', ['get', 'pending'], 1], 'pin-orange', 'pin-blue'],
+            'icon-anchor': 'bottom',
+            'icon-size': 1,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          },
+        })
+      }
+
+      const findRecord = (id: unknown) => recordsRef.current.find((r) => r.id === id)
+
+      map.on('click', PINS_LAYER, (e) => {
+        const rec = findRecord(e.features?.[0]?.properties?.id)
+        if (rec) onRecordClickRef.current(rec)
+      })
+      map.on('mouseenter', PINS_LAYER, (e) => {
+        map.getCanvas().style.cursor = 'pointer'
+        const rec = findRecord(e.features?.[0]?.properties?.id)
+        if (rec) hoverPopup.setLngLat([rec.longitude, rec.latitude]).setHTML(popupHTML(rec)).addTo(map)
+      })
+      map.on('mouseleave', PINS_LAYER, () => {
+        map.getCanvas().style.cursor = onMapClickRef.current ? 'crosshair' : ''
+        hoverPopup.remove()
+      })
+
+      pinsReadyRef.current = true
+    }
+
+    map.on('load', () => { void setupPins() })
 
     // Garante que o mapa recalcule seu tamanho quando o container é medido/exibido
     // após a inicialização (evita o "quadrado cinza" quando o container inicia com 0px)
@@ -65,6 +190,9 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
       resizeObserver.disconnect()
       centeredRef.current = false
       userMarkerRef.current = null
+      pinsReadyRef.current = false
+      mapRef.current = null
+      hoverPopup.remove()
       map.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,8 +201,18 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
+    // Sem pino sob o cursor, reflete o modo de cadastro (admin) no cursor do mapa.
     map.getCanvas().style.cursor = onMapClick ? 'crosshair' : ''
   }, [onMapClick])
+
+  // Atualiza os pinos SEM recriar nada: apenas troca os dados da fonte (barato,
+  // renderizado na GPU). É o que elimina o congelamento a cada refetch.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !pinsReadyRef.current) return
+    const src = map.getSource(PINS_SOURCE) as maplibregl.GeoJSONSource | undefined
+    src?.setData(toFeatureCollection(records))
+  }, [records])
 
   // Draws / updates the blue user-location dot from the geolocation hook
   useEffect(() => {
@@ -103,69 +241,6 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
     if (map.loaded()) apply()
     else map.once('load', apply)
   }, [userLocation])
-
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-
-    markersRef.current.forEach((m) => m.remove())
-    markersRef.current = []
-    popupsRef.current.forEach((p) => p.remove())
-    popupsRef.current = []
-
-    const addMarkers = () => {
-      records.forEach((record) => {
-        const isPending = record.status === 'pending' || record.status === 'error'
-        const typeLabel = TYPE_LABELS[record.type] ?? record.type
-        const materialLabel = MATERIAL_LABELS[record.material] ?? record.material
-
-        const popup = new maplibregl.Popup({
-          offset: 28,
-          closeButton: false,
-          closeOnClick: false,
-          maxWidth: '260px',
-        })
-          .setLngLat([record.longitude, record.latitude])
-          .setHTML(`
-            <div style="min-width:180px;font-family:inherit;line-height:1.4">
-              <div style="font-weight:600;font-size:0.88rem;color:#212121;margin-bottom:4px">
-                ${record.address || `Válvula ${typeLabel}`}
-              </div>
-              ${record.address ? `<div style="font-size:0.76rem;color:#757575;margin-bottom:6px">Válvula ${typeLabel}</div>` : ''}
-              <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Diâmetro da rede: <strong>${record.diameterMm} mm</strong></div>
-              <div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Material da rede: <strong>${materialLabel}</strong></div>
-              ${record.accessCondition ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Condição: <strong>${ACCESS_CONDITION_LABELS[record.accessCondition] ?? record.accessCondition}</strong></div>` : ''}
-              ${record.openingStatus ? `<div style="font-size:0.8rem;color:#424242;margin-bottom:2px">Posição: <strong>${OPENING_STATUS_LABELS[record.openingStatus] ?? record.openingStatus}${record.openingStatus === 'partially_open' && record.turnsOpen != null ? ` (${record.turnsOpen} volta${record.turnsOpen !== 1 ? 's' : ''})` : ''}</strong></div>` : ''}
-              ${record.authorName ? `<div style="font-size:0.72rem;color:#9e9e9e;margin-top:6px">${record.authorName}</div>` : ''}
-              ${isPending ? `<div style="font-size:0.72rem;color:#FF9800;font-style:italic;margin-top:4px">Pendente de sincronização</div>` : ''}
-            </div>
-          `)
-
-        const marker = new maplibregl.Marker({ color: isPending ? '#FF9800' : '#1565C0' })
-          .setLngLat([record.longitude, record.latitude])
-          .addTo(map)
-
-        const markerEl = marker.getElement()
-        markerEl.setAttribute('tabindex', '0')
-        markerEl.setAttribute('role', 'button')
-        markerEl.setAttribute('aria-label', `Válvula ${typeLabel}, diâmetro da rede ${record.diameterMm} mm — ${materialLabel}`)
-        markerEl.style.cursor = 'pointer'
-        markerEl.addEventListener('mouseenter', () => popup.addTo(map))
-        markerEl.addEventListener('mouseleave', () => popup.remove())
-        markerEl.addEventListener('click', (e) => { e.stopPropagation(); onRecordClick(record) })
-        markerEl.addEventListener('keydown', (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); onRecordClick(record) }
-        })
-        markersRef.current.push(marker)
-        popupsRef.current.push(popup)
-      })
-    }
-
-    if (map.loaded()) addMarkers()
-    else map.once('load', addMarkers)
-
-    return () => { map.off('load', addMarkers) }
-  }, [records, onRecordClick])
 
   useEffect(() => {
     const map = mapRef.current
