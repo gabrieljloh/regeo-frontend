@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Download, FileText, Search } from 'lucide-react'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { RecordFilters } from '../components/record/RecordFilters'
-import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, type ValveState } from '../lib/recordFilters'
+import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, bairroOf, BAIRRO_NAO_INFORMADO, type ValveState } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { Button } from '@/components/ui/button'
 import {
@@ -68,6 +68,21 @@ function StateBar({ state, count, total }: { state: ValveState; count: number; t
   )
 }
 
+function BairroBar({ label, count, total }: { label: string; count: number; total: number }) {
+  const pct = total > 0 ? (count / total) * 100 : 0
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="w-28 shrink-0 truncate text-sm font-medium text-foreground/80" title={label}>
+        {label}
+      </span>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="w-6 text-right text-sm font-bold text-primary">{count}</span>
+    </div>
+  )
+}
+
 export function ReportsPage() {
   // Relatório = registros existentes no servidor. Cadastros locais ainda não
   // sincronizados não entram nos totais nem na exportação (evita IDs local-N).
@@ -77,8 +92,21 @@ export function ReportsPage() {
   const [from, setFrom] = useState('')
   const [until, setUntil] = useState('')
   const [filterMaterial, setFilterMaterial] = useState<PipeMaterial | ''>('')
+  const [filterBairro, setFilterBairro] = useState('')
   const [exportError, setExportError] = useState('')
   const [generatingPdf, setGeneratingPdf] = useState(false)
+
+  // Bairros presentes nos registros (rótulo de grupo), ordenados; "não
+  // informado" por último. Base do Select de filtro por bairro.
+  const bairroOptions = useMemo(() => {
+    const set = new Set<string>()
+    for (const r of records) set.add(bairroOf(r) || BAIRRO_NAO_INFORMADO)
+    return [...set].sort((a, b) => {
+      if (a === BAIRRO_NAO_INFORMADO) return 1
+      if (b === BAIRRO_NAO_INFORMADO) return -1
+      return a.localeCompare(b, 'pt-BR')
+    })
+  }, [records])
 
   const filtered = useMemo(
     () => records.filter((r) => {
@@ -86,9 +114,10 @@ export function ReportsPage() {
       if (from && r.createdAt < new Date(`${from}T00:00:00`).toISOString()) return false
       if (until && r.createdAt > new Date(`${until}T23:59:59.999`).toISOString()) return false
       if (filterMaterial && r.material !== filterMaterial) return false
+      if (filterBairro && (bairroOf(r) || BAIRRO_NAO_INFORMADO) !== filterBairro) return false
       return true
     }),
-    [records, filters, filterMaterial, from, until],
+    [records, filters, filterMaterial, filterBairro, from, until],
   )
 
   const totals = useMemo(() => ({
@@ -107,10 +136,21 @@ export function ReportsPage() {
     [filtered],
   )
 
+  const byBairro = useMemo(
+    () => Object.entries(
+      filtered.reduce<Record<string, number>>((acc, r) => {
+        const b = bairroOf(r) || BAIRRO_NAO_INFORMADO
+        acc[b] = (acc[b] ?? 0) + 1
+        return acc
+      }, {}),
+    ).sort(([, a], [, b]) => b - a),
+    [filtered],
+  )
+
   function exportCSV() {
-    const header = ['id', 'endereço', 'situação', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
+    const header = ['id', 'endereço', 'bairro', 'situação', 'tipo', 'diâmetro_mm', 'material', 'status', 'criado_em', 'autor'].join(',')
     const rows = filtered.map((r) =>
-      [r.id, r.address ?? '', valveStateConfig[valveStateOf(r)].label, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].map((value) => { const text = String(value ?? ''); return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"` }).join(','),
+      [r.id, r.address ?? '', bairroOf(r), valveStateConfig[valveStateOf(r)].label, r.type, r.diameterMm, r.material, r.status, r.createdAt, r.authorName].map((value) => { const text = String(value ?? ''); return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"` }).join(','),
     )
     const csv = [header, ...rows].join('\n')
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
@@ -131,6 +171,7 @@ export function ReportsPage() {
       await exportRecordsPdf({
         rows: filtered.map((r) => ({
           address: r.address || `Válvula ${TYPE_LABELS[r.type] ?? r.type}`,
+          bairro: bairroOf(r) || '—',
           position: valveStateConfig[valveStateOf(r)].label,
           type: TYPE_LABELS[r.type] ?? r.type,
           diameterMm: r.diameterMm,
@@ -143,6 +184,7 @@ export function ReportsPage() {
         filters: {
           position: filterState ? valveStateConfig[filterState as ValveState].label : 'Todas',
           material: filterMaterial ? (MATERIAL_LABELS[filterMaterial] ?? filterMaterial) : 'Todos',
+          bairro: filterBairro || 'Todos',
         },
       })
     } catch {
@@ -179,8 +221,17 @@ export function ReportsPage() {
                 <SelectItem value="pead">PEAD</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={filterBairro || ALL} onValueChange={(v) => setFilterBairro(v === ALL ? '' : v)}>
+              <SelectTrigger aria-label="Filtrar por bairro" className="h-12 min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Todos os bairros</SelectItem>
+                {bairroOptions.map((b) => (
+                  <SelectItem key={b} value={b}>{b}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          {(from || until || filterMaterial) && <Button variant="ghost" className="min-h-11 self-start" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial('') }}>Limpar todos os filtros</Button>}
+          {(from || until || filterMaterial || filterBairro) && <Button variant="ghost" className="min-h-11 self-start" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial(''); setFilterBairro('') }}>Limpar todos os filtros</Button>}
           <div className="flex gap-2">
             <Button onClick={exportCSV} disabled={!filtered.length} variant="outline" className="h-12 flex-1">
               <Download className="size-4" /> CSV ({filtered.length})
@@ -213,6 +264,18 @@ export function ReportsPage() {
               .map(([state, count]) => (
                 <StateBar key={state} state={state as ValveState} count={count} total={totals.total} />
               ))}
+          </div>
+        )}
+
+        {/* Distribuição por bairro */}
+        {byBairro.length > 0 && (
+          <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Por bairro
+            </p>
+            {byBairro.map(([bairro, count]) => (
+              <BairroBar key={bairro} label={bairro} count={count} total={totals.total} />
+            ))}
           </div>
         )}
 

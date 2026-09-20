@@ -26,6 +26,7 @@ export interface WaterRecord {
   material: PipeMaterial
   observations?: string
   address?: string
+  bairro?: string
   accessCondition?: AccessCondition
   openingStatus?: OpeningStatus
   turnsOpen?: number

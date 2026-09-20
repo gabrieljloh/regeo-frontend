@@ -24,6 +24,7 @@ export function AddRecordPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [address, setAddress] = useState('')
+  const [bairro, setBairro] = useState('')
   const [addressLoading, setAddressLoading] = useState(false)
   const geocodedRef = useRef(false)
 
@@ -40,7 +41,10 @@ export function AddRecordPage() {
     geocodedRef.current = true
     setAddressLoading(true)
     reverseGeocode(coordLat, coordLng)
-      .then(setAddress)
+      .then(({ address, bairro }) => {
+        setAddress(address)
+        setBairro(bairro)
+      })
       .catch(() => {})
       .finally(() => setAddressLoading(false))
   }, [coordLat, coordLng])
@@ -58,6 +62,7 @@ export function AddRecordPage() {
         material: data.material,
         observations: data.observations,
         address: data.address,
+        bairro: data.bairro,
         accessCondition: data.accessCondition,
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
@@ -155,6 +160,7 @@ export function AddRecordPage() {
             latitude={adminLat}
             longitude={adminLng}
             initialAddress={address}
+            initialBairro={bairro}
             addressLoading={addressLoading}
             onSubmit={handleSubmitAdmin}
             disabled={submitting}
@@ -189,6 +195,7 @@ export function AddRecordPage() {
           latitude={latitude ?? 0}
           longitude={longitude ?? 0}
           initialAddress={address}
+          initialBairro={bairro}
           addressLoading={addressLoading}
           onSubmit={handleSubmitTechnician}
           disabled={submitting}

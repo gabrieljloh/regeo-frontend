@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable'
 
 export interface PdfRow {
   address: string
+  bairro: string
   position: string
   type: string
   diameterMm: number
@@ -15,7 +16,7 @@ export interface PdfRow {
 export interface ExportPdfParams {
   rows: PdfRow[]
   totals: { total: number; synced: number; pending: number; error: number }
-  filters: { position: string; material: string }
+  filters: { position: string; material: string; bairro: string }
 }
 
 const BRAND: [number, number, number] = [25, 118, 210]
@@ -63,7 +64,7 @@ export async function exportRecordsPdf({ rows, totals, filters }: ExportPdfParam
   doc.setFontSize(9)
   doc.setTextColor(90)
   doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, marginX, 37)
-  doc.text(`Filtros — Posição: ${filters.position}  |  Material: ${filters.material}`, marginX, 42)
+  doc.text(`Filtros — Posição: ${filters.position}  |  Material: ${filters.material}  |  Bairro: ${filters.bairro}`, marginX, 42)
 
   // Totais
   doc.setFont('helvetica', 'bold')
@@ -78,9 +79,10 @@ export async function exportRecordsPdf({ rows, totals, filters }: ExportPdfParam
   // Tabela
   autoTable(doc, {
     startY: 54,
-    head: [['Endereço', 'Situação', 'Tipo', 'Diâm. (mm)', 'Material', 'Status', 'Criado em', 'Autor']],
+    head: [['Endereço', 'Bairro', 'Situação', 'Tipo', 'Diâm. (mm)', 'Material', 'Status', 'Criado em', 'Autor']],
     body: rows.map((r) => [
       r.address,
+      r.bairro,
       r.position,
       r.type,
       String(r.diameterMm),
@@ -92,7 +94,7 @@ export async function exportRecordsPdf({ rows, totals, filters }: ExportPdfParam
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
     headStyles: { fillColor: BRAND, textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [245, 247, 250] },
-    columnStyles: { 3: { halign: 'right' } },
+    columnStyles: { 4: { halign: 'right' } },
     margin: { left: marginX, right: marginX },
   })
 

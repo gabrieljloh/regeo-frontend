@@ -1,13 +1,14 @@
 import { PageHeader } from '../components/layout/PageHeader'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { RecordFilters } from '../components/record/RecordFilters'
-import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig } from '../lib/recordFilters'
+import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, groupByBairro } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { Link } from 'react-router-dom'
-import { ChevronRight, MapPin, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, MapPin, Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../db/db'
+import type { WaterRecord } from '../types'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -87,6 +88,54 @@ const SectionHeader = ({ dotClass, children }: { dotClass: string; children: Rea
   </div>
 )
 
+// Card de um registro sincronizado (reutilizado dentro dos grupos de bairro).
+function RecordCard({ r }: { r: WaterRecord }) {
+  return (
+    <li
+      className="rounded-xl border border-border bg-card"
+      style={{ borderLeft: `4px solid ${valveStateConfig[valveStateOf(r)].color}` }}
+    >
+      <Link to={`/records/${r.id}`} className="flex items-center gap-3.5 p-3.5 text-inherit no-underline">
+        <StateBadge record={r} />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[0.95rem] font-semibold text-foreground">
+              {r.address || valveStateConfig[valveStateOf(r)].label}
+            </span>
+            {r.distance_meters != null && (
+              <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                {formatDistance(r.distance_meters)}
+              </span>
+            )}
+          </div>
+
+          {r.address && (
+            <span className="text-xs text-muted-foreground">
+              {valveStateConfig[valveStateOf(r)].label}
+            </span>
+          )}
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-foreground/80">
+              Diâmetro da rede: {r.diameterMm} mm
+            </span>
+            <MaterialTag material={r.material} />
+          </div>
+
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>{new Date(r.createdAt).toLocaleDateString('pt-BR')}</span>
+            <span>·</span>
+            <span className="truncate">{r.authorName}</span>
+          </div>
+        </div>
+
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
+      </Link>
+    </li>
+  )
+}
+
 export function RecordListPage() {
   const { role } = useAuth()
   const collection = useRecordCollection(5000, { cacheKey: 'regeo:list-records' })
@@ -94,6 +143,20 @@ export function RecordListPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ localId: number; label: string } | null>(null)
   const records = collection.records.filter((r) => !r.id.startsWith('local-') && matchesFilters(r, filters))
   const localRecords = collection.records.filter((r) => r.id.startsWith('local-') && matchesFilters(r, filters)).map((r) => ({ ...r, localId: Number(r.id.slice(6)) }))
+
+  // Agrupamento por bairro (registros sincronizados). Grupos recolhidos por
+  // padrão; ao buscar, todos abrem para não esconder resultados.
+  const bairroGroups = useMemo(() => groupByBairro(records), [records])
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const searchActive = filters.search.trim() !== ''
+  function toggleBairro(bairro: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(bairro)) next.delete(bairro)
+      else next.add(bairro)
+      return next
+    })
+  }
 
   async function handleDelete() {
     if (!deleteTarget) return
@@ -174,56 +237,41 @@ export function RecordListPage() {
             {localRecords.length > 0 && (
               <SectionHeader dotClass="bg-primary">Sincronizados ({records.length})</SectionHeader>
             )}
-            <ul className="flex list-none flex-col gap-2.5 p-0">
-              {records.map((r) => (
-                <li
-                  key={r.id}
-                  className="rounded-xl border border-border bg-card"
-                  style={{ borderLeft: `4px solid ${valveStateConfig[valveStateOf(r)].color}` }}
-                >
-                  <Link
-                    to={`/records/${r.id}`}
-                    className="flex items-center gap-3.5 p-3.5 text-inherit no-underline"
-                  >
-                    <StateBadge record={r} />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[0.95rem] font-semibold text-foreground">
-                          {r.address || valveStateConfig[valveStateOf(r)].label}
-                        </span>
-                        {r.distance_meters != null && (
-                          <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                            {formatDistance(r.distance_meters)}
-                          </span>
-                        )}
+            <div className="flex flex-col gap-3">
+              {bairroGroups.map(({ bairro, records: groupRecords }) => {
+                const open = searchActive || expanded.has(bairro)
+                return (
+                  <section key={bairro} className="overflow-hidden rounded-xl border border-border bg-card">
+                    <button
+                      type="button"
+                      onClick={() => toggleBairro(bairro)}
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-3 p-3.5 text-left"
+                    >
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary">
+                        <MapPin className="size-5" />
                       </div>
-
-                      {r.address && (
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-foreground">{bairro}</span>
                         <span className="text-xs text-muted-foreground">
-                          {valveStateConfig[valveStateOf(r)].label}
+                          {groupRecords.length} {groupRecords.length === 1 ? 'registro' : 'registros'}
                         </span>
-                      )}
-
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium text-foreground/80">
-                          Diâmetro da rede: {r.diameterMm} mm
-                        </span>
-                        <MaterialTag material={r.material} />
                       </div>
-
-                      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span>{new Date(r.createdAt).toLocaleDateString('pt-BR')}</span>
-                        <span>·</span>
-                        <span className="truncate">{r.authorName}</span>
-                      </div>
-                    </div>
-
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      <ChevronDown
+                        className={`size-5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {open && (
+                      <ul className="flex list-none flex-col gap-2.5 border-t border-border p-3">
+                        {groupRecords.map((r) => (
+                          <RecordCard key={r.id} r={r} />
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )
+              })}
+            </div>
           </>
         )}
       </div>

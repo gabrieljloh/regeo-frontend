@@ -71,6 +71,7 @@ function toNearbyRecord(raw: any): WaterRecord {
     material: raw.material,
     observations: raw.observations ?? '',
     address: raw.address ?? '',
+    bairro: raw.bairro ?? '',
     accessCondition: raw.access_condition ?? raw.accessCondition,
     openingStatus: raw.opening_status ?? raw.openingStatus,
     turnsOpen: raw.turns_open != null ? parseFloat(raw.turns_open) : raw.turnsOpen,
@@ -99,6 +100,7 @@ function toDetailRecord(raw: any): WaterRecord {
     material: raw.material,
     observations: raw.observations ?? '',
     address: raw.address ?? '',
+    bairro: raw.bairro ?? '',
     accessCondition: raw.accessCondition ?? raw.access_condition,
     openingStatus: raw.openingStatus ?? raw.opening_status,
     turnsOpen: raw.turnsOpen != null ? parseFloat(raw.turnsOpen) : (raw.turns_open != null ? parseFloat(raw.turns_open) : undefined),
@@ -148,6 +150,7 @@ export const api = {
     material: string
     observations?: string
     address?: string
+    bairro?: string
     accessCondition?: string
     openingStatus?: string
     turnsOpen?: number
@@ -164,6 +167,7 @@ export const api = {
     material?: string
     observations?: string
     address?: string
+    bairro?: string
     accessCondition?: string
     openingStatus?: string
     turnsOpen?: number
