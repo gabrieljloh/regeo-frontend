@@ -23,6 +23,7 @@ interface FormData {
   material: PipeMaterial
   observations?: string
   address?: string
+  bairro?: string
   accessCondition?: AccessCondition
   openingStatus?: OpeningStatus
   turnsOpen?: number
@@ -81,6 +82,7 @@ export function EditRecordPage() {
         material: data.material,
         observations: data.observations,
         address: data.address,
+        bairro: data.bairro,
         accessCondition: data.accessCondition,
         openingStatus: data.openingStatus,
         turnsOpen: data.turnsOpen,
@@ -145,6 +147,7 @@ export function EditRecordPage() {
           latitude={record.latitude}
           longitude={record.longitude}
           initialAddress={record.address}
+          initialBairro={record.bairro}
           initialType={record.type}
           initialDiameterMm={record.diameterMm}
           initialMaterial={record.material}

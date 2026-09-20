@@ -35,11 +35,33 @@ const STATE_PIN: Record<ValveState, string> = {
   open: 'pin-blue', partial: 'pin-green', discharge: 'pin-red', closed: 'pin-red', unknown: 'pin-gray',
 }
 
-// Gota (teardrop) 2x para nitidez em retina; addImage com pixelRatio 2 exibe em 27x41.
+// Clareia um hex (#RRGGBB) misturando com branco — usado no topo do gradiente.
+function lighten(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const mix = (c: number) => Math.round(c + (255 - c) * amount)
+  const r = mix((n >> 16) & 255)
+  const g = mix((n >> 8) & 255)
+  const b = mix(n & 255)
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`
+}
+
+// Gota (teardrop) 2x para nitidez em retina. viewBox 30x46: corpo com gradiente
+// vertical + brilho no topo + borda branca, e uma sombra elíptica no "chão"
+// logo abaixo da ponta. A ponta fica em y≈40; o icon-offset [0,6] compensa o
+// espaço da sombra para a ponta cair exatamente sobre o ponto.
 function pinSvg(color: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="54" height="82" viewBox="0 0 27 41">` +
-    `<path d="M13.5 0.5C6.6 0.5 1 6.1 1 13c0 9.2 12.5 27.5 12.5 27.5S26 22.2 26 13C26 6.1 20.4 0.5 13.5 0.5z" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-    `<circle cx="13.5" cy="13" r="4.8" fill="#ffffff"/>` +
+  const light = lighten(color, 0.38)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="92" viewBox="0 0 30 46">` +
+    `<defs>` +
+    `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${color}"/>` +
+    `</linearGradient>` +
+    `<filter id="s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.1"/></filter>` +
+    `</defs>` +
+    `<ellipse cx="15" cy="42.4" rx="5.4" ry="1.7" fill="#000000" fill-opacity="0.30" filter="url(#s)"/>` +
+    `<path d="M15 1.2C8.4 1.2 3 6.6 3 13.2c0 8.7 12 26.6 12 26.6s12-17.9 12-26.6C27 6.6 21.6 1.2 15 1.2z" fill="url(#g)" stroke="#ffffff" stroke-width="1.6"/>` +
+    `<ellipse cx="10.6" cy="8.6" rx="3.6" ry="4.6" fill="#ffffff" fill-opacity="0.32"/>` +
+    `<circle cx="15" cy="13.2" r="4.8" fill="#ffffff"/>` +
     `</svg>`
 }
 
@@ -165,6 +187,9 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
           layout: {
             'icon-image': ['get', 'pin'],
             'icon-anchor': 'bottom',
+            // Compensa o espaço da sombra abaixo da ponta (viewBox 30x46, ponta
+            // em y≈40) para a ponta cair exatamente sobre a coordenada.
+            'icon-offset': [0, 6],
             'icon-size': 1,
             'icon-allow-overlap': true,
             'icon-ignore-placement': true,

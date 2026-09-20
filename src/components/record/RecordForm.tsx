@@ -23,6 +23,7 @@ interface RecordFormProps {
   latitude: number
   longitude: number
   initialAddress?: string
+  initialBairro?: string
   addressLoading?: boolean
   initialType?: ValveType
   initialDiameterMm?: number
@@ -47,6 +48,7 @@ export function RecordForm({
   latitude,
   longitude,
   initialAddress,
+  initialBairro,
   addressLoading = false,
   initialType = 'gate',
   initialDiameterMm = 50,
@@ -64,6 +66,7 @@ export function RecordForm({
   saveBlocked = false,
 }: RecordFormProps) {
   const [address, setAddress] = useState(initialAddress ?? '')
+  const [bairro, setBairro] = useState(initialBairro ?? '')
   const [type, setType] = useState<ValveType>(initialType ?? 'gate')
   const [diameterMm, setDiameterMm] = useState(String(initialDiameterMm ?? 50))
   const [diameterError, setDiameterError] = useState('')
@@ -78,6 +81,10 @@ export function RecordForm({
   useEffect(() => {
     if (initialAddress) setAddress((current) => current || initialAddress)
   }, [initialAddress])
+
+  useEffect(() => {
+    if (initialBairro) setBairro((current) => current || initialBairro)
+  }, [initialBairro])
 
   function handleCapture(blob: Blob) {
     setPhotoBlobs((prev) => [...prev, blob])
@@ -95,6 +102,7 @@ export function RecordForm({
       latitude,
       longitude,
       address,
+      bairro,
       type,
       diameterMm: Number(diameterMm),
       material,
@@ -135,6 +143,17 @@ export function RecordForm({
             <LoaderCircle aria-label="Buscando endereço" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 motion-safe:animate-spin text-muted-foreground" />
           )}
         </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-1.5">
+        <Label htmlFor="bairro">Bairro</Label>
+        <Input
+          id="bairro"
+          type="text"
+          value={bairro}
+          onChange={(e) => setBairro(e.target.value)}
+          placeholder={addressLoading ? 'Buscando bairro…' : 'Nome do bairro'}
+        />
       </div>
 
       </fieldset>

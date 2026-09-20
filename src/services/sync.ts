@@ -17,6 +17,7 @@ export async function syncPendingRecords() {
     material: record.material,
     observations: record.observations,
     address: record.address,
+    bairro: record.bairro,
     accessCondition: record.accessCondition,
     openingStatus: record.openingStatus,
     turnsOpen: record.turnsOpen,
