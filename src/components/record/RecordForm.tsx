@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { ValveType, PipeMaterial, AccessCondition, OpeningStatus, PendingRecord } from '../../types'
-import { MapPin, Camera, Wrench, LoaderCircle, Save } from 'lucide-react'
+import { MapPin, Camera, Wrench, LoaderCircle, Save, RotateCcw } from 'lucide-react'
+import { loadDraft, saveDraft, clearDraft } from '../../lib/recordDraft'
 import type { ReactNode } from 'react'
 import { PhotoPreview } from './PhotoPreview'
 import { MiniMap } from '../map/MiniMap'
@@ -39,6 +40,10 @@ interface RecordFormProps {
   locationNote?: ReactNode
   saveNote?: string
   saveBlocked?: boolean
+  // Quando informado, o formulário salva um rascunho (campos + fotos) no
+  // IndexedDB e o restaura ao reabrir — protege contra a WebView ser morta pelo
+  // sistema ao abrir a câmera nativa (comum em Android com pouca RAM).
+  draftKey?: string
 }
 
 // Radix Select não aceita value="" — sentinela para "não informado"
@@ -64,6 +69,7 @@ export function RecordForm({
   locationNote,
   saveNote = 'Confira os dados antes de salvar.',
   saveBlocked = false,
+  draftKey,
 }: RecordFormProps) {
   const [address, setAddress] = useState(initialAddress ?? '')
   const [bairro, setBairro] = useState(initialBairro ?? '')
@@ -77,6 +83,10 @@ export function RecordForm({
   const [turnsOpen, setTurnsOpen] = useState<number | ''>(initialTurnsOpen ?? '')
   const [actsAsDischarge, setActsAsDischarge] = useState<boolean>(initialActsAsDischarge ?? false)
   const [photoBlobs, setPhotoBlobs] = useState<Blob[]>([])
+  const [draftRestored, setDraftRestored] = useState(false)
+  // Trava o autosave até a restauração terminar, senão o estado inicial vazio
+  // sobrescreveria o rascunho salvo antes de conseguirmos lê-lo.
+  const hydratedRef = useRef(!draftKey)
 
   useEffect(() => {
     if (initialAddress) setAddress((current) => current || initialAddress)
@@ -86,8 +96,98 @@ export function RecordForm({
     if (initialBairro) setBairro((current) => current || initialBairro)
   }, [initialBairro])
 
+  // Restaura o rascunho (uma vez) ao montar.
+  useEffect(() => {
+    if (!draftKey) return
+    let active = true
+    loadDraft(draftKey).then((draft) => {
+      if (!active) return
+      if (draft) {
+        setType(draft.type)
+        setDiameterMm(draft.diameterMm)
+        setMaterial(draft.material)
+        setObservations(draft.observations)
+        setAddress(draft.address)
+        setBairro(draft.bairro)
+        setAccessCondition(draft.accessCondition)
+        setOpeningStatus(draft.openingStatus)
+        setTurnsOpen(draft.turnsOpen)
+        setActsAsDischarge(draft.actsAsDischarge)
+        setPhotoBlobs(draft.photoData.map((p) => new Blob([p.buffer], { type: p.type })))
+        setDraftRestored(true)
+      }
+      hydratedRef.current = true
+    })
+    return () => {
+      active = false
+    }
+  }, [draftKey])
+
+  // Autosave do rascunho (debounced) sempre que algum campo/foto muda.
+  useEffect(() => {
+    // Ao submeter (disabled=true), cancela qualquer autosave pendente: o cleanup
+    // limpa o timer e o early-return impede recriar o rascunho depois do clearDraft
+    // (senão um sync online > 800ms deixava o timer disparar e ressuscitar o rascunho).
+    if (!draftKey || !hydratedRef.current || disabled) return
+    // Não persiste um formulário "pristine" (só os valores iniciais/geocodificados,
+    // sem trabalho do usuário) — evita criar rascunho em telas abandonadas e evita
+    // que o "Descartar" recrie um rascunho vazio logo em seguida.
+    const isPristine =
+      photoBlobs.length === 0 &&
+      address === (initialAddress ?? '') &&
+      bairro === (initialBairro ?? '') &&
+      observations === (initialObservations ?? '') &&
+      type === (initialType ?? 'gate') &&
+      diameterMm === String(initialDiameterMm ?? 50) &&
+      material === (initialMaterial ?? 'ferro_fundido') &&
+      accessCondition === (initialAccessCondition ?? '') &&
+      openingStatus === (initialOpeningStatus ?? '') &&
+      turnsOpen === (initialTurnsOpen ?? '') &&
+      actsAsDischarge === (initialActsAsDischarge ?? false)
+    if (isPristine) return
+    const timer = setTimeout(async () => {
+      const photoData = await Promise.all(
+        photoBlobs.map(async (b) => ({ buffer: await b.arrayBuffer(), type: b.type || 'image/jpeg' })),
+      )
+      saveDraft({
+        key: draftKey,
+        type,
+        diameterMm,
+        material,
+        observations,
+        address,
+        bairro,
+        accessCondition,
+        openingStatus,
+        turnsOpen,
+        actsAsDischarge,
+        photoData,
+        updatedAt: Date.now(),
+      })
+    }, 800)
+    return () => clearTimeout(timer)
+  }, [draftKey, disabled, type, diameterMm, material, observations, address, bairro, accessCondition, openingStatus, turnsOpen, actsAsDischarge, photoBlobs,
+    initialType, initialDiameterMm, initialMaterial, initialObservations, initialAddress, initialBairro, initialAccessCondition, initialOpeningStatus, initialTurnsOpen, initialActsAsDischarge])
+
   function handleCapture(blob: Blob) {
     setPhotoBlobs((prev) => [...prev, blob])
+  }
+
+  function handleDiscardDraft() {
+    setType(initialType ?? 'gate')
+    setDiameterMm(String(initialDiameterMm ?? 50))
+    setDiameterError('')
+    setMaterial(initialMaterial ?? 'ferro_fundido')
+    setObservations(initialObservations ?? '')
+    setAddress(initialAddress ?? '')
+    setBairro(initialBairro ?? '')
+    setAccessCondition(initialAccessCondition ?? '')
+    setOpeningStatus(initialOpeningStatus ?? '')
+    setTurnsOpen(initialTurnsOpen ?? '')
+    setActsAsDischarge(initialActsAsDischarge ?? false)
+    setPhotoBlobs([])
+    setDraftRestored(false)
+    if (draftKey) clearDraft(draftKey)
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -122,6 +222,15 @@ export function RecordForm({
 
   return (
     <form onSubmit={handleSubmit} className="record-form mx-auto flex max-w-3xl flex-col gap-5">
+      {draftRestored && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          <RotateCcw className="size-5 shrink-0" />
+          <span className="flex-1">Recuperamos um cadastro em andamento. Continue de onde parou ou comece um novo.</span>
+          <button type="button" onClick={handleDiscardDraft} className="shrink-0 font-semibold text-amber-900 underline underline-offset-2">
+            Descartar
+          </button>
+        </div>
+      )}
       <fieldset disabled={disabled} className="min-w-0 rounded-2xl border border-border bg-white p-4 sm:p-6">
         <legend className="sr-only">Localização</legend>
         <div className="mb-4 flex items-center gap-3"><MapPin className="size-5 text-primary" /><h3 className="text-base font-semibold">Localização</h3></div>

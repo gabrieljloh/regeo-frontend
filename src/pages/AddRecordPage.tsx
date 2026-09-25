@@ -11,6 +11,7 @@ import { api } from '../services/api'
 import { reverseGeocode } from '../services/geocoding'
 import type { PendingRecord } from '../types'
 import { syncPendingRecords } from '../services/sync'
+import { clearDraft } from '../lib/recordDraft'
 
 type FormData = Omit<PendingRecord, 'localId' | 'status' | 'authorId' | 'authorName' | 'editHistory'>
 
@@ -35,6 +36,10 @@ export function AddRecordPage() {
 
   const coordLat = role === 'admin' ? adminLat : latitude
   const coordLng = role === 'admin' ? adminLng : longitude
+
+  // Rascunho por usuário (fluxo técnico): sobrevive à WebView ser morta ao abrir
+  // a câmera em aparelhos com pouca RAM. Um cadastro em andamento por vez.
+  const techDraftKey = `add:${session?.user?.id ?? 'anon'}`
 
   useEffect(() => {
     if (coordLat == null || coordLng == null || geocodedRef.current) return
@@ -99,6 +104,8 @@ export function AddRecordPage() {
         authorName: user?.email ?? '',
         editHistory: [],
       })
+      // Registro já está salvo localmente (fonte da verdade); o rascunho pode ir.
+      await clearDraft(techDraftKey)
       // Online: aguarda o sync e mostra o erro real se falhar (o registro já
       // está salvo localmente). Offline: dispara em segundo plano e segue.
       if (navigator.onLine) {
@@ -199,6 +206,7 @@ export function AddRecordPage() {
           addressLoading={addressLoading}
           onSubmit={handleSubmitTechnician}
           disabled={submitting}
+          draftKey={techDraftKey}
           saveBlocked={latitude == null || longitude == null}
           saveNote={latitude == null || longitude == null ? 'Aguardando localização para salvar.' : online ? 'Ao salvar, o registro será enviado ao servidor.' : 'Sem conexão · o registro ficará salvo neste dispositivo.'}
           locationNote={<><div className="flex items-center justify-between gap-2"><span className="font-medium text-primary">{gpsStatusMsg || 'Localização GPS obtida'}</span>{online ? <Wifi className="size-4 shrink-0" aria-label="Com conexão" /> : <WifiOff className="size-4 shrink-0" aria-label="Sem conexão" />}</div>{latitude != null && longitude != null && <p className="mt-1 text-xs text-muted-foreground">{latitude.toFixed(6)}, {longitude.toFixed(6)}{accuracy != null && ` · Precisão aproximada: ${Math.round(accuracy)} m`}</p>}</>}

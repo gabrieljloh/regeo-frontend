@@ -43,6 +43,26 @@ export interface WaterRecord {
   distance_meters?: number
 }
 
+// Rascunho de um cadastro em andamento (tela Adicionar). Persistido no
+// IndexedDB para sobreviver à WebView sendo morta pelo sistema ao abrir a
+// câmera nativa em aparelhos com pouca RAM. Fotos vão como ArrayBuffer
+// (confiável no WebKit/iOS, ao contrário de Blob).
+export interface RecordDraft {
+  key: string
+  type: ValveType
+  diameterMm: string
+  material: PipeMaterial
+  observations: string
+  address: string
+  bairro: string
+  accessCondition: AccessCondition | ''
+  openingStatus: OpeningStatus | ''
+  turnsOpen: number | ''
+  actsAsDischarge: boolean
+  photoData: { buffer: ArrayBuffer; type: string }[]
+  updatedAt: number
+}
+
 export interface PendingRecord extends Omit<WaterRecord, 'id'> {
   localId?: number
   // Chave de sincronização globalmente única (idempotência no backend).
