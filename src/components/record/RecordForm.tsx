@@ -125,7 +125,10 @@ export function RecordForm({
 
   // Autosave do rascunho (debounced) sempre que algum campo/foto muda.
   useEffect(() => {
-    if (!draftKey || !hydratedRef.current) return
+    // Ao submeter (disabled=true), cancela qualquer autosave pendente: o cleanup
+    // limpa o timer e o early-return impede recriar o rascunho depois do clearDraft
+    // (senão um sync online > 800ms deixava o timer disparar e ressuscitar o rascunho).
+    if (!draftKey || !hydratedRef.current || disabled) return
     // Não persiste um formulário "pristine" (só os valores iniciais/geocodificados,
     // sem trabalho do usuário) — evita criar rascunho em telas abandonadas e evita
     // que o "Descartar" recrie um rascunho vazio logo em seguida.
@@ -163,7 +166,8 @@ export function RecordForm({
       })
     }, 800)
     return () => clearTimeout(timer)
-  }, [draftKey, type, diameterMm, material, observations, address, bairro, accessCondition, openingStatus, turnsOpen, actsAsDischarge, photoBlobs])
+  }, [draftKey, disabled, type, diameterMm, material, observations, address, bairro, accessCondition, openingStatus, turnsOpen, actsAsDischarge, photoBlobs,
+    initialType, initialDiameterMm, initialMaterial, initialObservations, initialAddress, initialBairro, initialAccessCondition, initialOpeningStatus, initialTurnsOpen, initialActsAsDischarge])
 
   function handleCapture(blob: Blob) {
     setPhotoBlobs((prev) => [...prev, blob])
