@@ -40,6 +40,8 @@ export function useGeolocation() {
       return
     }
 
+    let watchId: number | null = null
+
     const report = ({ coords }: GeolocationPosition) => {
       const moved =
         !last.current ||
@@ -59,17 +61,54 @@ export function useGeolocation() {
       })
     }
 
-    // Fase 1: posição cacheada pelo browser (retorna instantaneamente se disponível)
+    const onError = (err: GeolocationPositionError) => {
+      // TIMEOUT é transitório (perda momentânea de sinal ao caminhar). Se já
+      // temos uma posição, mantemos ela e não alarmamos o usuário; só surgimos
+      // com erro quando ainda não conseguimos nenhum fix.
+      setState((s) =>
+        s.latitude != null ? s : { ...s, error: err.message, loading: false },
+      )
+    }
+
+    const startWatch = () => {
+      if (watchId != null) navigator.geolocation.clearWatch(watchId)
+      // Força um fix fresco imediato (maximumAge: 0) ao (re)armar — evita ficar
+      // preso numa posição em cache antiga.
+      navigator.geolocation.getCurrentPosition(report, onError, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 15000,
+      })
+      // watchPosition contínuo, sempre com posição fresca.
+      watchId = navigator.geolocation.watchPosition(report, onError, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+      })
+    }
+
+    // Fase 1: posição cacheada pelo browser (retorna instantaneamente se disponível),
+    // só para o 1º paint não ficar em branco enquanto o fix preciso não chega.
     navigator.geolocation.getCurrentPosition(report, () => {}, { maximumAge: Infinity, timeout: 100 })
 
-    // Fase 2: posição precisa contínua (substitui quando o usuário se move)
-    const id = navigator.geolocation.watchPosition(
-      report,
-      (err) => setState((s) => ({ ...s, error: err.message, loading: false })),
-      { enableHighAccuracy: true },
-    )
+    // Fase 2: watch contínuo de alta precisão.
+    startWatch()
 
-    return () => navigator.geolocation.clearWatch(id)
+    // iOS e Android suspendem o watchPosition quando o app vai a segundo plano
+    // (tela bloqueada, troca de app ao caminhar entre válvulas) e frequentemente
+    // NÃO retomam a entrega de updates sozinhos — a posição ficava "presa" onde
+    // o app foi aberto até reiniciar. Ao voltar ao foreground, re-armamos o watch
+    // para retomar as atualizações.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') startWatch()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+      if (watchId != null) navigator.geolocation.clearWatch(watchId)
+    }
   }, [])
 
   return state
