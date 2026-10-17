@@ -1,6 +1,7 @@
 import { PageHeader } from '../components/layout/PageHeader'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RecordFilters } from '../components/record/RecordFilters'
+import { Pager, PAGE_SIZE } from '../components/record/Pager'
 import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, groupByBairro } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { useRecordCollection } from '../hooks/useRecordCollection'
@@ -148,6 +149,12 @@ export function RecordListPage() {
   // padrão; ao buscar, todos abrem para não esconder resultados.
   const bairroGroups = useMemo(() => groupByBairro(records), [records])
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // Página atual de CADA bairro (10 por página). Volta ao início quando os
+  // filtros mudam, para não ficar preso numa página que deixou de existir.
+  const [bairroPages, setBairroPages] = useState<Record<string, number>>({})
+  useEffect(() => {
+    setBairroPages({})
+  }, [filters])
   const searchActive = filters.search.trim() !== ''
   function toggleBairro(bairro: string) {
     setExpanded((prev) => {
@@ -240,6 +247,9 @@ export function RecordListPage() {
             <div className="flex flex-col gap-3">
               {bairroGroups.map(({ bairro, records: groupRecords }) => {
                 const open = searchActive || expanded.has(bairro)
+                const pageCount = Math.max(1, Math.ceil(groupRecords.length / PAGE_SIZE))
+                const groupPage = Math.min(bairroPages[bairro] ?? 1, pageCount)
+                const visibleRecords = groupRecords.slice((groupPage - 1) * PAGE_SIZE, groupPage * PAGE_SIZE)
                 return (
                   <section key={bairro} className="overflow-hidden rounded-xl border border-border bg-card">
                     <button
@@ -262,11 +272,19 @@ export function RecordListPage() {
                       />
                     </button>
                     {open && (
-                      <ul className="flex list-none flex-col gap-2.5 border-t border-border p-3">
-                        {groupRecords.map((r) => (
-                          <RecordCard key={r.id} r={r} />
-                        ))}
-                      </ul>
+                      <div className="border-t border-border p-3">
+                        <ul className="flex list-none flex-col gap-2.5 p-0">
+                          {visibleRecords.map((r) => (
+                            <RecordCard key={r.id} r={r} />
+                          ))}
+                        </ul>
+                        <Pager
+                          page={groupPage}
+                          pageCount={pageCount}
+                          onChange={(p) => setBairroPages((prev) => ({ ...prev, [bairro]: p }))}
+                          className="mt-3"
+                        />
+                      </div>
                     )}
                   </section>
                 )
