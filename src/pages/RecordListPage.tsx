@@ -152,8 +152,15 @@ export function RecordListPage() {
   // Página atual de CADA bairro (10 por página). Volta ao início quando os
   // filtros mudam, para não ficar preso numa página que deixou de existir.
   const [bairroPages, setBairroPages] = useState<Record<string, number>>({})
+  // Paginação da LISTA de bairros (10 bairros por página; ordem alfabética já vem
+  // do groupByBairro, com "não informado" por último).
+  const [bairroListPage, setBairroListPage] = useState(1)
+  const bairroPageCount = Math.max(1, Math.ceil(bairroGroups.length / PAGE_SIZE))
+  const safeBairroPage = Math.min(bairroListPage, bairroPageCount)
+  const visibleBairros = bairroGroups.slice((safeBairroPage - 1) * PAGE_SIZE, safeBairroPage * PAGE_SIZE)
   useEffect(() => {
     setBairroPages({})
+    setBairroListPage(1)
   }, [filters])
   const searchActive = filters.search.trim() !== ''
   function toggleBairro(bairro: string) {
@@ -174,7 +181,7 @@ export function RecordListPage() {
 
   return (
     <div className="min-h-full bg-muted/30 pb-8">
-      <PageHeader title={role === "admin" ? "Todos os registros" : "Registros"} subtitle={`${records.length + localRecords.length} encontrados · consulte e acompanhe os cadastros`} />
+      <PageHeader title={role === "admin" ? "Todos os registros" : "Registros"} subtitle={`${records.length + localRecords.length} ${records.length + localRecords.length === 1 ? 'registro' : 'registros'} · ${bairroGroups.length} ${bairroGroups.length === 1 ? 'bairro' : 'bairros'}`} />
 
       <div className="mx-auto max-w-3xl p-4 sm:p-6">
         <div className="mb-5"><RecordFilters value={filters} onChange={setFilters} categoryField="valveState" /></div>
@@ -245,7 +252,7 @@ export function RecordListPage() {
               <SectionHeader dotClass="bg-primary">Sincronizados ({records.length})</SectionHeader>
             )}
             <div className="flex flex-col gap-3">
-              {bairroGroups.map(({ bairro, records: groupRecords }) => {
+              {visibleBairros.map(({ bairro, records: groupRecords }) => {
                 const open = searchActive || expanded.has(bairro)
                 const pageCount = Math.max(1, Math.ceil(groupRecords.length / PAGE_SIZE))
                 const groupPage = Math.min(bairroPages[bairro] ?? 1, pageCount)
@@ -290,6 +297,7 @@ export function RecordListPage() {
                 )
               })}
             </div>
+            <Pager page={safeBairroPage} pageCount={bairroPageCount} onChange={setBairroListPage} className="mt-4" />
           </>
         )}
       </div>
