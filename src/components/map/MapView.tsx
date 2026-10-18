@@ -275,8 +275,10 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
       }
     }
 
+    // `idle` em vez de `load`: `load` dispara só uma vez na vida do mapa; se ele já
+    // carregou, `once('load')` nunca chamaria `apply` (mesmo motivo do efeito de foco).
     if (map.loaded()) apply()
-    else map.once('load', apply)
+    else map.once('idle', apply)
   }, [userLocation])
 
   useEffect(() => {
