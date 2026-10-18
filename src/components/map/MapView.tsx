@@ -275,16 +275,27 @@ export function MapView({ records, userLocation, onRecordClick, onMapClick, focu
       }
     }
 
+    // `idle` em vez de `load`: `load` dispara só uma vez na vida do mapa; se ele já
+    // carregou, `once('load')` nunca chamaria `apply` (mesmo motivo do efeito de foco).
     if (map.loaded()) apply()
-    else map.once('load', apply)
+    else map.once('idle', apply)
   }, [userLocation])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map || !focusLocation) return
-    const fly = () => map.flyTo({ center: [focusLocation.lng, focusLocation.lat], zoom: 18, duration: 1200 })
+    const fly = () => {
+      // O container do mapa fica com display:none (classe `hidden`) enquanto não
+      // estamos na rota do mapa; ao voltar a ele, este efeito roda antes de o
+      // mapa recalcular o tamanho, então um flyTo sairia com viewport 0 e erraria
+      // o alvo. resize() garante as dimensões atuais antes de voar.
+      map.resize()
+      map.flyTo({ center: [focusLocation.lng, focusLocation.lat], zoom: 18, duration: 1200 })
+    }
+    // `idle` (e não `load`) porque `load` só dispara UMA vez na vida do mapa: se
+    // ele já carregou no início do app, o `once('load')` nunca mais chamaria o voo.
     if (map.loaded()) fly()
-    else map.once('load', fly)
+    else map.once('idle', fly)
   }, [focusLocation])
 
   const handleCenterUser = useCallback(() => {
