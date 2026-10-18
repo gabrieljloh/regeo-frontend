@@ -1,9 +1,10 @@
 import { PageHeader } from '../components/layout/PageHeader'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, FileText, Search } from 'lucide-react'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { RecordFilters } from '../components/record/RecordFilters'
+import { Pager, PAGE_SIZE } from '../components/record/Pager'
 import { emptyFilters, matchesFilters, valveStateOf, valveStateConfig, bairroOf, BAIRRO_NAO_INFORMADO, type ValveState } from '../lib/recordFilters'
 import { CollectionState } from '../components/record/CollectionState'
 import { Button } from '@/components/ui/button'
@@ -126,6 +127,20 @@ export function ReportsPage() {
     pending: filtered.filter((r) => r.status === 'pending').length,
     error: filtered.filter((r) => r.status === 'error').length,
   }), [filtered])
+
+  // Paginação apenas da LISTA exibida; resumos, gráficos e exportação (CSV/PDF)
+  // seguem usando `filtered` por inteiro. Volta para a 1ª página quando o
+  // resultado muda de filtro, e o safePage evita página fora do intervalo.
+  const [page, setPage] = useState(1)
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, pageCount)
+  const pageItems = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage],
+  )
+  useEffect(() => {
+    setPage(1)
+  }, [filters, from, until, filterMaterial, filterBairro])
 
   const byState = useMemo(
     () => filtered.reduce<Record<string, number>>((acc, r) => {
@@ -286,8 +301,14 @@ export function ReportsPage() {
             <p className="font-medium">Nenhum registro encontrado</p>
           </div>
         ) : (
+          <>
+          {filtered.length > 0 && (
+            <p className="mb-2 text-xs text-muted-foreground">
+              Mostrando {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length}
+            </p>
+          )}
           <ul className="flex list-none flex-col gap-2 p-0">
-            {filtered.map((r) => {
+            {pageItems.map((r) => {
               const status = STATUS_CONFIG[r.status]
               return (
                 <li
@@ -326,6 +347,8 @@ export function ReportsPage() {
               )
             })}
           </ul>
+          <Pager page={safePage} pageCount={pageCount} onChange={setPage} className="mt-4" />
+          </>
         )}
       </div>
     </div>
