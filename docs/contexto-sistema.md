@@ -208,9 +208,11 @@ Pins desenhados em **camada WebGL** (não marcadores DOM) por desempenho.
 ### 6.5 Lista de registros (`/list`)
 
 Registros sincronizados **agrupados por bairro** (seções recolhíveis, recolhidas por
-padrão; a busca expande tudo). Seção separada "Pendentes de sincronização" (locais,
-com opção de excluir). Selo por **posição da válvula** (REG/DES/FEC/N-I). Filtros por
-posição e busca sem acento. **Paginação por bairro** (10/grupo) — seção 10.
+padrão; a busca expande tudo), em **ordem alfabética**. Cabeçalho mostra a quantidade
+de **registros** e de **bairros**. Seção separada "Pendentes de sincronização"
+(locais, com opção de excluir). Selo por **posição da válvula** (REG/DES/FEC/N-I).
+Filtros por posição e busca sem acento. Dupla **paginação** (10/página): a lista de
+bairros e, dentro de cada bairro, os registros — seção 10.
 
 ### 6.6 Relatórios (`/reports`)
 
@@ -227,6 +229,7 @@ e "por bairro" (barras). Lista **paginada** (10/página). Exportação **CSV** e
 - **Perfil** (`/profile`): editar nome e trocar senha (qualquer papel); card de sync
   (técnico).
 - **Usuários** (`/admin/users`, admin): criar/editar/desativar/reativar; matrícula.
+  Lista de ativos **paginada** (10/página); inativos atrás de um toggle.
 
 ---
 
@@ -297,9 +300,13 @@ Usado na Lista, Mapa (5 ícones de pino), Detalhes, Relatórios e exportações.
 ## 10. Paginação
 
 Componente `Pager` reutilizável (Anterior / Página X de Y / Próxima), **10 por
-página**, some quando há uma única página. Relatórios: lista paginada (resumos,
-gráficos e exportação continuam sobre o conjunto filtrado inteiro). Lista:
-paginação **dentro de cada bairro**, cada grupo com sua própria página.
+página**, some quando há uma única página. Onde se aplica:
+- **Relatórios:** lista paginada (resumos, gráficos e exportação continuam sobre o
+  conjunto filtrado inteiro).
+- **Lista:** dupla paginação — a **lista de bairros** (10 bairros/página, ordem
+  alfabética) e, dentro de cada bairro, os **registros** (10/página, cada grupo com
+  sua própria página).
+- **Usuários:** lista de usuários ativos (10/página).
 
 ---
 
