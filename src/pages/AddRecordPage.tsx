@@ -7,7 +7,6 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../db/db'
-import { api } from '../services/api'
 import { reverseGeocode } from '../services/geocoding'
 import type { PendingRecord } from '../types'
 import { syncPendingRecords } from '../services/sync'
@@ -54,36 +53,14 @@ export function AddRecordPage() {
       .finally(() => setAddressLoading(false))
   }, [coordLat, coordLng])
 
-  async function handleSubmitAdmin(data: FormData) {
-    if (adminLat == null || adminLng == null) return
-    setSubmitting(true)
-    setSubmitError(null)
-    try {
-      const created = await api.createRecord({
-        latitude: adminLat,
-        longitude: adminLng,
-        type: data.type,
-        diameterMm: data.diameterMm,
-        material: data.material,
-        observations: data.observations,
-        address: data.address,
-        bairro: data.bairro,
-        accessCondition: data.accessCondition,
-        openingStatus: data.openingStatus,
-        turnsOpen: data.turnsOpen,
-        actsAsDischarge: data.actsAsDischarge,
-      })
-      for (let i = 0; i < data.photoBlobs.length; i++) {
-        await api.uploadPhoto(created.id, data.photoBlobs[i], i)
-      }
-      setSaved('Registro enviado ao servidor.')
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Erro ao salvar registro. Verifique a conexão e tente novamente.')
-      setSubmitting(false)
-    }
-  }
-
-  async function handleSubmitTechnician(data: FormData) {
+  // Fluxo ÚNICO (admin e técnico): grava o registro na fila local (IndexedDB) e,
+  // havendo rede, sincroniza na hora. Offline, o registro fica salvo no aparelho
+  // e sobe quando a conexão voltar — assim ninguém perde cadastro por sinal
+  // instável em campo. O admin usa o ponto escolhido no mapa; o técnico, o GPS.
+  async function handleSubmit(data: FormData) {
+    const lat = role === 'admin' ? adminLat : latitude
+    const lng = role === 'admin' ? adminLng : longitude
+    if (lat == null || lng == null) return
     setSubmitting(true)
     setSubmitError(null)
     try {
@@ -96,16 +73,18 @@ export function AddRecordPage() {
       )
       await db.pendingRecords.add({
         ...data,
+        latitude: lat,
+        longitude: lng,
         photoBlobs: [],
         photoData,
         uuid: crypto.randomUUID(),
         status: 'pending',
-        authorId: user?.id ?? '',
-        authorName: user?.email ?? '',
+        authorId: user.id,
+        authorName: user.email ?? '',
         editHistory: [],
       })
       // Registro já está salvo localmente (fonte da verdade); o rascunho pode ir.
-      await clearDraft(techDraftKey)
+      if (techDraftKey) await clearDraft(techDraftKey)
       // Online: aguarda o sync e mostra o erro real se falhar (o registro já
       // está salvo localmente). Offline: dispara em segundo plano e segue.
       if (navigator.onLine) {
@@ -169,11 +148,10 @@ export function AddRecordPage() {
             initialAddress={address}
             initialBairro={bairro}
             addressLoading={addressLoading}
-            onSubmit={handleSubmitAdmin}
+            onSubmit={handleSubmit}
             disabled={submitting}
-            saveBlocked={!online}
-            saveNote={online ? 'Cadastro online · administrador' : 'Conecte-se à internet para salvar.'}
-            locationNote={<><p className="font-medium text-primary">Ponto selecionado no mapa</p><p className="mt-1 font-mono text-xs">{adminLat.toFixed(6)}, {adminLng.toFixed(6)}</p></>}
+            saveNote={online ? 'Ao salvar, o registro será enviado ao servidor.' : 'Sem conexão · o registro ficará salvo neste dispositivo e enviado depois.'}
+            locationNote={<><div className="flex items-center justify-between gap-2"><p className="font-medium text-primary">Ponto selecionado no mapa</p>{online ? <Wifi className="size-4 shrink-0" aria-label="Com conexão" /> : <WifiOff className="size-4 shrink-0" aria-label="Sem conexão" />}</div><p className="mt-1 font-mono text-xs">{adminLat.toFixed(6)}, {adminLng.toFixed(6)}</p></>}
           />
         </div>
       </div>
@@ -204,7 +182,7 @@ export function AddRecordPage() {
           initialAddress={address}
           initialBairro={bairro}
           addressLoading={addressLoading}
-          onSubmit={handleSubmitTechnician}
+          onSubmit={handleSubmit}
           disabled={submitting}
           draftKey={techDraftKey}
           saveBlocked={latitude == null || longitude == null}
