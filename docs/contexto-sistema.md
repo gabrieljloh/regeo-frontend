@@ -1,12 +1,12 @@
 # ReGeo — Contexto Completo do Sistema
 
-> Snapshot fiel do sistema, escrito a partir da leitura do código real em
-> 2026-10-18. Serve de base para estruturar o artigo/PFC. Onde algo é **planejado
-> mas não implementado**, está marcado como PENDENTE.
+> Snapshot fiel do sistema, escrito a partir da leitura do código real
+> (atualizado em 2026-10-18). Serve de base para estruturar o artigo/PFC. Onde algo
+> é **planejado mas não implementado**, está marcado como PENDENTE.
 >
-> Nota: este documento descreve o estado **incluindo três entregas em branches
-> ainda não mesclados** (ver seção 14). A `master` estava em `151c79b` quando
-> este snapshot foi feito.
+> As entregas recentes (fotos, paginação, resiliência offline, dossiês e o fix do
+> "Ver no mapa") já estão **mescladas no `master`** — ver seção 14. A única frente
+> ainda não mesclada é o mapa base offline (PMTiles), **parqueada** (seção 8.4).
 
 ---
 
@@ -273,7 +273,10 @@ iPhone); captura com **timeout de segurança** para a foto nunca sumir no Androi
 ### 8.4 PENDENTE — Mapa offline (tiles)
 O mapa carrega tiles do **OpenFreeMap pela rede** → **fica cinza offline**. O plano
 de PMTiles (empacotando a região) **não está implementado**. Maior lacuna offline
-restante.
+restante. Uma tentativa foi **parqueada** no branch `feat/mapa-offline-pmtiles`:
+travou porque a ferramenta de recorte (`slice.openstreetmap.us`, ex-app.protomaps.com)
+gera tiles no schema **OpenMapTiles**, incompatível com o estilo Protomaps que havia
+sido montado. Caminhos de retomada estão anotados no branch.
 
 ---
 
@@ -329,7 +332,8 @@ paginação **dentro de cada bairro**, cada grupo com sua própria página.
 
 ## 13. Limitações conhecidas / pendências
 
-1. **Mapa offline (PMTiles)** — não implementado; mapa cinza sem rede.
+1. **Mapa offline (PMTiles)** — não implementado (mapa cinza sem rede); tentativa
+   parqueada no branch `feat/mapa-offline-pmtiles` (ver seção 8.4).
 2. **Validação em campo (Android)** dos fixes de foto — diagnóstico por toasts
    embutido; aguarda um técnico Android confirmar.
 3. **Sessão offline** — corrigida; falta confirmar no aparelho (abrir offline após
@@ -339,12 +343,23 @@ paginação **dentro de cada bairro**, cada grupo com sua própria página.
 
 ---
 
-## 14. Entregas recentes (3 commits, outubro/2026, em branches ainda não mesclados)
+## 14. Entregas recentes (outubro/2026)
 
-1. `fix/foto-orientacao-ios-e-captura-android` — orientação no iOS (`from-image`) +
-   captura confiável no Android (timeout + toasts de diagnóstico).
-2. `feat/paginacao-lista-e-relatorios` — paginação (Lista por bairro + Relatórios).
-3. `feat/offline-sessao-e-cadastro-admin` — sessão offline + cadastro offline do
-   admin.
+**Mescladas no `master`:**
+1. Fotos (PR #14) — orientação no iOS (`from-image`) + captura confiável no Android
+   (timeout + toasts de diagnóstico).
+2. Paginação (PR #15) — Lista por bairro + Relatórios.
+3. Sessão offline + cadastro offline do admin (PR #16).
+4. Dossiês de contexto (PR #17 frontend `docs/contexto-sistema.md`; PR #5 do backend
+   `ReGeo-api/docs/contexto-sistema-backend.md`).
+5. Fix **"Ver no mapa"** (PR #18) — o botão abria o mapa mas não centralizava no
+   registro. Causa: a `MapPage` fica sempre montada e só escondida com `display:none`;
+   ao voltar, o `flyTo` rodava antes do mapa recalcular o tamanho do container
+   (viewport 0) e o fallback `once('load')` nunca disparava (o evento `load` ocorre
+   uma única vez). Fix: `map.resize()` antes do `flyTo` + fallback em `'idle'`; mesma
+   consistência no ponto de GPS (`src/components/map/MapView.tsx`).
 
-Base de todos: `master` (merge do PR #13).
+**Parqueado (não mesclado):** mapa base offline via PMTiles — branch
+`feat/mapa-offline-pmtiles` (ver seção 8.4).
+
+Validação em campo ainda pendente: fotos no Android e sessão offline no aparelho.
