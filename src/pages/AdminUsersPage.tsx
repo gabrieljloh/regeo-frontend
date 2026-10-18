@@ -28,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Pager, PAGE_SIZE } from '../components/record/Pager'
 import type { UserRole } from '../types'
 
 interface UserEntry {
@@ -80,6 +81,7 @@ export function AdminUsersPage() {
   const [deleting, setDeleting] = useState(false)
   const [reactivatingId, setReactivatingId] = useState<string | null>(null)
   const [showInactive, setShowInactive] = useState(false)
+  const [page, setPage] = useState(1)
 
   function loadUsers() {
     setLoadingUsers(true)
@@ -187,6 +189,11 @@ export function AdminUsersPage() {
 
   const activeUsers = users.filter((u) => u.active)
   const inactiveUsers = users.filter((u) => !u.active)
+  // Paginação dos usuários ativos (10 por página). safePage evita página fora do
+  // intervalo quando a lista encolhe (ex.: após desativar alguém).
+  const pageCount = Math.max(1, Math.ceil(activeUsers.length / PAGE_SIZE))
+  const safePage = Math.min(page, pageCount)
+  const visibleUsers = activeUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   return (
     <div className="min-h-dvh bg-muted/40 pb-20">
@@ -293,8 +300,9 @@ export function AdminUsersPage() {
             <p className="font-medium">Nenhum usuário ativo</p>
           </div>
         ) : (
+          <>
           <ul className="flex list-none flex-col gap-2 p-0">
-            {activeUsers.map((u) => {
+            {visibleUsers.map((u) => {
               const roleStyle = ROLE_STYLE[u.role] ?? { bg: '#f5f5f5', text: '#616161' }
               const isSelf = u.id === currentUserId
               return (
@@ -339,6 +347,8 @@ export function AdminUsersPage() {
               )
             })}
           </ul>
+          <Pager page={safePage} pageCount={pageCount} onChange={setPage} className="mt-3" />
+          </>
         )}
 
         {/* Usuários inativos (desativados) */}
