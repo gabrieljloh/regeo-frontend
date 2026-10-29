@@ -33,7 +33,9 @@ test('cadastro permite conferir e remover fotos; salvamento permanece no viewpor
 
 test('lista busca sem acentos e distingue falha de lista vazia', async ({ page }, info) => {
   await page.goto('/list')
-  await expect(page.getByText('Rua Vitória, Centro')).toBeVisible()
+  // A Lista agrupa por bairro com os grupos recolhidos por padrão: no load só
+  // aparece o cabeçalho do grupo ("Centro"), não os cards. A busca abre todos.
+  await expect(page.getByText('Centro', { exact: true })).toBeVisible()
   await page.getByLabel('Buscar registros').fill('vitoria')
   await expect(page.getByText('Rua Vitória, Centro')).toBeVisible()
   await expect(page.getByText('Rua das Flores')).not.toBeVisible()
