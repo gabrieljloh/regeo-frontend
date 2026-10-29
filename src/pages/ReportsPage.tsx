@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/layout/PageHeader'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, FileText, Search } from 'lucide-react'
+import { Download, FileText, Search, SlidersHorizontal } from 'lucide-react'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { RecordFilters } from '../components/record/RecordFilters'
 import { Pager, PAGE_SIZE } from '../components/record/Pager'
@@ -216,16 +216,16 @@ export function ReportsPage() {
       <div className="mx-auto max-w-3xl p-4 sm:p-6">
         <CollectionState loading={loading} error={error} empty={false} retry={retry} />
         {/* Filtros + exportar */}
-        <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4">
           <h3 className="text-sm font-semibold">Refinar relatório</h3>
           <RecordFilters value={filters} onChange={setFilters} categoryField="valveState" />
           <div className="grid grid-cols-2 gap-3">
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-2 text-sm text-foreground" /></label>
+            <label className="min-w-0 text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
+            <label className="min-w-0 text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select value={filterMaterial || ALL} onValueChange={(v) => setFilterMaterial(v === ALL ? '' : (v as PipeMaterial))}>
-              <SelectTrigger aria-label="Filtrar por material da rede" className="h-12 min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por material da rede" className="h-12 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Todos os materiais</SelectItem>
                 <SelectItem value="pvc">PVC Soldável</SelectItem>
@@ -237,7 +237,7 @@ export function ReportsPage() {
               </SelectContent>
             </Select>
             <Select value={filterBairro || ALL} onValueChange={(v) => setFilterBairro(v === ALL ? '' : v)}>
-              <SelectTrigger aria-label="Filtrar por bairro" className="h-12 min-w-[120px] flex-1"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por bairro" className="h-12 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Todos os bairros</SelectItem>
                 {bairroOptions.map((b) => (
@@ -246,12 +246,12 @@ export function ReportsPage() {
               </SelectContent>
             </Select>
           </div>
-          {(from || until || filterMaterial || filterBairro) && <Button variant="ghost" className="min-h-11 self-start" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial(''); setFilterBairro('') }}>Limpar todos os filtros</Button>}
-          <div className="flex gap-2">
-            <Button onClick={exportCSV} disabled={!filtered.length} variant="outline" className="h-12 flex-1">
+          {(from || until || filterMaterial || filterBairro) && <button type="button" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial(''); setFilterBairro('') }} className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-primary"><SlidersHorizontal className="size-4" /> Limpar todos os filtros</button>}
+          <div className="grid grid-cols-2 gap-3">
+            <Button onClick={exportCSV} disabled={!filtered.length} variant="outline" className="h-12 w-full">
               <Download className="size-4" /> CSV ({filtered.length})
             </Button>
-            <Button onClick={exportPDF} disabled={generatingPdf || !filtered.length} className="h-12 flex-1">
+            <Button onClick={exportPDF} disabled={generatingPdf || !filtered.length} className="h-12 w-full">
               <FileText className="size-4" /> {generatingPdf ? 'Gerando…' : `PDF (${filtered.length})`}
             </Button>
           </div>
