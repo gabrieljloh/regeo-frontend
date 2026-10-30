@@ -11,11 +11,7 @@ export function BottomNav() {
   const { role } = useAuth()
 
   return (
-    <nav
-      className="flex shrink-0 items-center justify-around border-t border-border bg-white py-1"
-      /* Afasta a barra do indicador de gestos no edge-to-edge (viewport-fit=cover). */
-      style={{ paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom))' }}
-    >
+    <nav className="flex shrink-0 items-center justify-around border-t border-border bg-white py-1">
       <NavLink to="/" end className={itemClass}>
         <Map className="size-5" /> Mapa
       </NavLink>

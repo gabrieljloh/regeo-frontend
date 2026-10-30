@@ -4,13 +4,6 @@
   height: 100vh; /* fallback p/ navegadores sem dvh */
   height: 100dvh; /* viewport dinâmico: evita nav cortada pela barra do Chrome Android */
   overflow: hidden;
-  /* PWA edge-to-edge (Android 15+/iOS): o conteúdo renderiza atrás da status
-     bar. Pintamos a área do inset com o azul da marca para a status bar virar
-     uma faixa sólida integrada ao PageHeader, no lugar do scrim translúcido
-     que o sistema desenharia. box-sizing: border-box (preflight do Tailwind)
-     garante que o padding não estoure a altura do dvh. */
-  padding-top: env(safe-area-inset-top);
-  background: var(--primary);
 }
 
 .main {
