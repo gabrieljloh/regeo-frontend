@@ -5,6 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/logo-app.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#1976d2" />
+    <!-- iOS PWA: status bar translúcida com ícones brancos. Combinada com o
+         padding azul da safe-area (.layout), a barra assume o azul da marca,
+         integrando-se ao PageHeader. O iOS ignora theme-color para a barra. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ReGeo</title>
   </head>
