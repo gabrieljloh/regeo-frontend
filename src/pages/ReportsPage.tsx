@@ -219,9 +219,9 @@ export function ReportsPage() {
         <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4">
           <h3 className="text-sm font-semibold">Refinar relatório</h3>
           <RecordFilters value={filters} onChange={setFilters} categoryField="valveState" />
-          <div className="grid grid-cols-2 gap-3">
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 appearance-none rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
+            <label className="flex min-w-0 flex-col text-xs font-medium text-muted-foreground">Até<input aria-label="Data final" type="date" value={until} min={from || undefined} onChange={(e) => setUntil(e.target.value)} className="mt-1 h-12 w-full min-w-0 appearance-none rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select value={filterMaterial || ALL} onValueChange={(v) => setFilterMaterial(v === ALL ? '' : (v as PipeMaterial))}>
