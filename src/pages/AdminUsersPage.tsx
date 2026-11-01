@@ -201,7 +201,7 @@ export function AdminUsersPage() {
       <div className="flex items-end justify-between bg-primary px-4 pb-6 pt-4 text-primary-foreground">
         <div>
           <h2 className="text-xl font-semibold text-primary-foreground">Usuários</h2>
-          <p className="mt-1 text-sm text-primary-foreground/85">Gerenciamento de acesso</p>
+          <p className="mt-1 text-sm text-primary-foreground/85">{activeUsers.length} {activeUsers.length === 1 ? 'usuário ativo' : 'usuários ativos'}</p>
         </div>
         <button
           onClick={() => { setShowForm((v) => !v); setFormError(null); setFormSuccess(false) }}
