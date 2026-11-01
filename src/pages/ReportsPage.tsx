@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/layout/PageHeader'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, FileText, Search, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, Download, FileText, Search, SlidersHorizontal } from 'lucide-react'
 import { useRecordCollection } from '../hooks/useRecordCollection'
 import { RecordFilters } from '../components/record/RecordFilters'
 import { Pager, PAGE_SIZE } from '../components/record/Pager'
@@ -96,6 +96,16 @@ export function ReportsPage() {
   const [filterBairro, setFilterBairro] = useState('')
   const [exportError, setExportError] = useState('')
   const [generatingPdf, setGeneratingPdf] = useState(false)
+  // Painel de filtros recolhido por padrão para não ocupar a tela; o botão
+  // "Filtros" (ao lado do título) abre/fecha e mostra quantos estão ativos.
+  const [showFilters, setShowFilters] = useState(false)
+  // Gráficos de distribuição também começam recolhidos; o usuário expande sob demanda.
+  const [showByState, setShowByState] = useState(false)
+  const [showByBairro, setShowByBairro] = useState(false)
+  const activeFilterCount =
+    (filters.search ? 1 : 0) + (filters.type ? 1 : 0) + (filters.valveState ? 1 : 0) +
+    (filters.status ? 1 : 0) + (from ? 1 : 0) + (until ? 1 : 0) +
+    (filterMaterial ? 1 : 0) + (filterBairro ? 1 : 0)
 
   // Bairros presentes nos registros (rótulo de grupo), ordenados; "não
   // informado" por último. Base do Select de filtro por bairro.
@@ -217,7 +227,23 @@ export function ReportsPage() {
         <CollectionState loading={loading} error={error} empty={false} retry={retry} />
         {/* Filtros + exportar */}
         <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4">
-          <h3 className="text-sm font-semibold">Refinar relatório</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Refinar relatório</h3>
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              className="flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <SlidersHorizontal className="size-4" />
+              {showFilters ? 'Ocultar filtros' : 'Filtros'}
+              {activeFilterCount > 0 && (
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold leading-none text-primary-foreground">{activeFilterCount}</span>
+              )}
+            </button>
+          </div>
+          {showFilters && (
+          <>
           <RecordFilters value={filters} onChange={setFilters} categoryField="valveState" />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col text-xs font-medium text-muted-foreground">De<input aria-label="Data inicial" type="date" value={from} max={until || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-12 w-full min-w-0 appearance-none rounded-xl border border-border bg-white px-3 text-sm text-foreground" /></label>
@@ -247,6 +273,8 @@ export function ReportsPage() {
             </Select>
           </div>
           {(from || until || filterMaterial || filterBairro) && <button type="button" onClick={() => { setFilters(emptyFilters); setFrom(''); setUntil(''); setFilterMaterial(''); setFilterBairro('') }} className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-primary"><SlidersHorizontal className="size-4" /> Limpar todos os filtros</button>}
+          </>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Button onClick={exportCSV} disabled={!filtered.length} variant="outline" className="h-12 w-full">
               <Download className="size-4" /> CSV ({filtered.length})
@@ -271,10 +299,18 @@ export function ReportsPage() {
         {/* Distribuição por situação (posição da válvula) */}
         {Object.keys(byState).length > 0 && (
           <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Por situação da válvula
-            </p>
-            {Object.entries(byState)
+            <button
+              type="button"
+              onClick={() => setShowByState((v) => !v)}
+              aria-expanded={showByState}
+              className="flex items-center justify-between gap-2 text-left"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Por situação da válvula
+              </span>
+              <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${showByState ? 'rotate-180' : ''}`} />
+            </button>
+            {showByState && Object.entries(byState)
               .sort(([, a], [, b]) => b - a)
               .map(([state, count]) => (
                 <StateBar key={state} state={state as ValveState} count={count} total={totals.total} />
@@ -285,10 +321,18 @@ export function ReportsPage() {
         {/* Distribuição por bairro */}
         {byBairro.length > 0 && (
           <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Por bairro
-            </p>
-            {byBairro.map(([bairro, count]) => (
+            <button
+              type="button"
+              onClick={() => setShowByBairro((v) => !v)}
+              aria-expanded={showByBairro}
+              className="flex items-center justify-between gap-2 text-left"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Por bairro
+              </span>
+              <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${showByBairro ? 'rotate-180' : ''}`} />
+            </button>
+            {showByBairro && byBairro.map(([bairro, count]) => (
               <BairroBar key={bairro} label={bairro} count={count} total={totals.total} />
             ))}
           </div>
